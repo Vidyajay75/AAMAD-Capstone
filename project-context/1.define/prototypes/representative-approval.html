@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prototype — Record approval (hardest screen)</title>
+  <style>
+    :root {
+      --color-canvas: #f7f6f3;
+      --color-surface: #ffffff;
+      --color-ink: #1c1917;
+      --color-muted: #57534e;
+      --color-border: #d6d3d1;
+      --color-action: #1d4ed8;
+      --color-action-ink: #ffffff;
+      --color-focus: #1d4ed8;
+      --color-wait: #92400e;
+      --color-wait-bg: #fff7ed;
+      --color-sent: #166534;
+      --color-sent-bg: #f0fdf4;
+      --color-danger: #991b1b;
+      --color-danger-bg: #fef2f2;
+      --font-sans: "Segoe UI", system-ui, sans-serif;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --radius: 6px;
+      --measure: 40rem;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-canvas);
+      color: var(--color-ink);
+      line-height: 1.5;
+      font-size: 1rem;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+
+    .proto-bar {
+      background: #1c1917;
+      color: #fafaf9;
+      padding: var(--space-3) var(--space-5);
+      font-size: 0.875rem;
+    }
+    .proto-bar strong { font-weight: 600; }
+    .proto-bar p { margin: 0 0 var(--space-2); }
+    .proto-bar .controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .proto-bar button {
+      min-height: 24px;
+      min-width: 24px;
+      padding: 6px 12px;
+      border: 1px solid #a8a29e;
+      background: #292524;
+      color: #fafaf9;
+      border-radius: var(--radius);
+      font: inherit;
+      cursor: pointer;
+    }
+    .proto-bar button[aria-pressed="true"] {
+      background: #fafaf9;
+      color: #1c1917;
+      border-color: #fafaf9;
+    }
+
+    .shell { max-width: 64rem; margin: 0 auto; padding: var(--space-5); }
+    .role-banner {
+      font-size: 0.875rem;
+      color: var(--color-muted);
+      margin-bottom: var(--space-4);
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      line-height: 1.2;
+      font-weight: 600;
+      margin: 0 0 var(--space-3);
+    }
+
+    .status {
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius);
+      margin-bottom: var(--space-5);
+      font-weight: 600;
+    }
+    .status.wait { background: var(--color-wait-bg); color: var(--color-wait); }
+    .status.sent { background: var(--color-sent-bg); color: var(--color-sent); }
+
+    .layout {
+      display: grid;
+      gap: var(--space-5);
+    }
+    @media (min-width: 1280px) {
+      .layout { grid-template-columns: 16rem 1fr; align-items: start; }
+    }
+
+    .panel {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: var(--space-5);
+    }
+    .panel h2 {
+      font-size: 0.875rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin: 0 0 var(--space-3);
+      font-weight: 600;
+    }
+    .question {
+      font-size: 1.125rem;
+      margin: 0;
+    }
+    .meta {
+      margin: var(--space-3) 0 0;
+      color: var(--color-muted);
+      font-size: 0.875rem;
+    }
+
+    #draft {
+      display: block;
+      width: 100%;
+      min-height: 10rem;
+      font: inherit;
+      line-height: 1.5;
+      color: var(--color-ink);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: var(--space-3);
+      resize: vertical;
+      white-space: pre-wrap;
+    }
+    #draft[readonly] {
+      border-color: transparent;
+      padding-left: 0;
+      padding-right: 0;
+      resize: none;
+      background: transparent;
+    }
+    #draft[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
+    .field-error {
+      margin: var(--space-2) 0 0;
+      color: var(--color-danger);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .sources { margin: var(--space-4) 0 0; padding-left: 1.25rem; }
+    .sources li { margin-bottom: var(--space-2); }
+    .sources-none {
+      margin: var(--space-4) 0 0;
+      color: var(--color-muted);
+      font-size: 0.875rem;
+    }
+
+    .actions {
+      margin-top: var(--space-5);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      align-items: center;
+    }
+    @media (max-width: 767px) {
+      .panel:has(#action-row:not([hidden])) {
+        padding-bottom: 8rem;
+      }
+      #action-row:not([hidden]) {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        padding: var(--space-3) var(--space-5);
+        background: var(--color-surface);
+        border-top: 1px solid var(--color-border);
+        z-index: 2;
+        flex-wrap: nowrap;
+      }
+      #action-row .btn-primary,
+      #action-row .btn-secondary {
+        flex: 1 1 0;
+      }
+    }
+    .btn-primary {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 16px;
+      background: var(--color-action);
+      color: var(--color-action-ink);
+      border: 0;
+      border-radius: var(--radius);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 16px;
+      background: var(--color-surface);
+      color: var(--color-ink);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font: inherit;
+      cursor: pointer;
+    }
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .sent-note { color: var(--color-muted); margin: 0; }
+
+    dialog {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: var(--space-5);
+      max-width: 28rem;
+      width: calc(100% - 2rem);
+    }
+    dialog::backdrop { background: rgba(28, 25, 23, 0.45); }
+    dialog h2 {
+      font-size: 1.125rem;
+      margin: 0 0 var(--space-3);
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--color-ink);
+    }
+    dialog p { margin: 0 0 var(--space-5); }
+    dialog .actions { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <p><strong>Prototype controls</strong> (not product UI). Hardest screen: representative approval. Proposed draft vs saved replacement vs executed send.</p>
+    <div class="controls">
+      <button type="button" id="btn-open" aria-pressed="true">Open item (proposed)</button>
+      <button type="button" id="btn-empty" aria-pressed="false">Empty draft (validation)</button>
+      <button type="button" id="btn-none" aria-pressed="false">No sources</button>
+      <button type="button" id="btn-save-failed" aria-pressed="false">Save failed</button>
+      <button type="button" id="btn-resave-failed" aria-pressed="false">Save failed after save</button>
+      <button type="button" id="btn-sending" aria-pressed="false">Approval in flight</button>
+      <button type="button" id="btn-send-failed" aria-pressed="false">Send failed after save</button>
+      <button type="button" id="btn-sent" aria-pressed="false">Sent (executed)</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <p class="role-banner">Support representative · one approval item</p>
+    <h1>Review and send</h1>
+    <p id="status" class="status wait" role="status">Proposed. This draft has not been sent.</p>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="q-heading">
+        <h2 id="q-heading">Customer question</h2>
+        <p class="question">What is the remaining principal balance on my loan?</p>
+        <p class="meta">Question id Q-1042 · Fixture borrower, not a live loan lookup</p>
+      </section>
+
+      <section class="panel" aria-labelledby="draft-heading">
+        <h2 id="draft-heading">Draft to send</h2>
+        <textarea id="draft" name="draft" rows="8" aria-labelledby="draft-heading">A remaining principal balance is a fact about one loan. General servicing articles explain what a principal balance is. They do not state the amount on your loan.
+
+A representative will look up your loan record and reply with that balance. This message does not include an amount from a mock record.</textarea>
+        <p id="draft-error" class="field-error" hidden></p>
+        <p id="action-alert" class="field-error" role="alert" hidden></p>
+        <h2 id="sources-heading">Sources</h2>
+        <ul class="sources" id="source-list">
+          <li>SVC-GEN-04</li>
+        </ul>
+        <p class="sources-none" id="source-none" hidden>None</p>
+
+        <div class="actions" id="action-row">
+          <button type="button" class="btn-secondary" id="btn-save">Save replacement</button>
+          <button type="button" class="btn-primary" id="btn-approve">Approve and send</button>
+        </div>
+        <p class="sent-note" id="sent-note" hidden>Sent by the representative who recorded approval. The customer now receives this same draft and its sources.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Approve and send this draft?</h2>
+    <p>You will be recorded as the sender. The customer will receive this draft as it stands. The MVP has no undo.</p>
+    <div class="actions">
+      <button type="button" class="btn-primary" id="btn-confirm">Approve and send</button>
+      <button type="button" class="btn-secondary" id="btn-cancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <script>
+    const WORKFLOW_DRAFT = "A remaining principal balance is a fact about one loan. General servicing articles explain what a principal balance is. They do not state the amount on your loan.\n\nA representative will look up your loan record and reply with that balance. This message does not include an amount from a mock record.";
+
+    const status = document.getElementById("status");
+    const actionRow = document.getElementById("action-row");
+    const sentNote = document.getElementById("sent-note");
+    const dialog = document.getElementById("confirm");
+    const draft = document.getElementById("draft");
+    const draftError = document.getElementById("draft-error");
+    const sourceList = document.getElementById("source-list");
+    const sourceNone = document.getElementById("source-none");
+    const btnOpen = document.getElementById("btn-open");
+    const btnEmpty = document.getElementById("btn-empty");
+    const btnNone = document.getElementById("btn-none");
+    const btnSaveFailed = document.getElementById("btn-save-failed");
+    const btnResaveFailed = document.getElementById("btn-resave-failed");
+    const btnSending = document.getElementById("btn-sending");
+    const btnSendFailed = document.getElementById("btn-send-failed");
+    const btnSent = document.getElementById("btn-sent");
+    const actionAlert = document.getElementById("action-alert");
+    const ADDED_SENTENCE = " Call us if the date looks wrong.";
+    const btnApprove = document.getElementById("btn-approve");
+    const btnSave = document.getElementById("btn-save");
+
+    let storedBody = WORKFLOW_DRAFT;
+
+    function setPressed(active) {
+      btnOpen.setAttribute("aria-pressed", active === "open" ? "true" : "false");
+      btnEmpty.setAttribute("aria-pressed", active === "empty" ? "true" : "false");
+      btnNone.setAttribute("aria-pressed", active === "none" ? "true" : "false");
+      btnSaveFailed.setAttribute("aria-pressed", active === "save-failed" ? "true" : "false");
+      btnResaveFailed.setAttribute("aria-pressed", active === "resave-failed" ? "true" : "false");
+      btnSending.setAttribute("aria-pressed", active === "sending" ? "true" : "false");
+      btnSendFailed.setAttribute("aria-pressed", active === "send-failed" ? "true" : "false");
+      btnSent.setAttribute("aria-pressed", active === "sent" ? "true" : "false");
+    }
+
+    function clearActionAlert() {
+      actionAlert.hidden = true;
+      actionAlert.textContent = "";
+    }
+
+    function showActionAlert(message) {
+      actionAlert.textContent = message;
+      actionAlert.hidden = false;
+    }
+
+    function showSources(hasId) {
+      if (hasId) {
+        sourceList.innerHTML = "<li>SVC-GEN-04</li>";
+        sourceList.hidden = false;
+        sourceNone.hidden = true;
+      } else {
+        sourceList.innerHTML = "";
+        sourceList.hidden = true;
+        sourceNone.hidden = false;
+      }
+    }
+
+    function clearDraftError() {
+      draftError.hidden = true;
+      draftError.textContent = "";
+      draft.removeAttribute("aria-invalid");
+      draft.removeAttribute("aria-describedby");
+    }
+
+    function showDraftError(message) {
+      draftError.textContent = message;
+      draftError.hidden = false;
+      draft.setAttribute("aria-invalid", "true");
+      draft.setAttribute("aria-describedby", "draft-error");
+      draftError.id = "draft-error";
+    }
+
+    function showProposed(options) {
+      const { body = WORKFLOW_DRAFT, sources = true, error = "" } = options || {};
+      storedBody = body;
+      draft.value = body;
+      draft.readOnly = false;
+      draft.disabled = false;
+      btnSave.disabled = false;
+      btnApprove.disabled = false;
+      status.textContent = "Proposed. This draft has not been sent.";
+      status.className = "status wait";
+      actionRow.hidden = false;
+      sentNote.hidden = true;
+      showSources(sources);
+      clearActionAlert();
+      if (error) {
+        showDraftError(error);
+      } else {
+        clearDraftError();
+      }
+      setPressed(error ? "empty" : (sources ? "open" : "none"));
+      draft.focus();
+    }
+
+    function showSent() {
+      storedBody = draft.value.trim() || storedBody;
+      draft.value = storedBody;
+      draft.disabled = false;
+      draft.readOnly = true;
+      status.textContent = "Sent. The customer has this same draft.";
+      status.className = "status sent";
+      actionRow.hidden = true;
+      sentNote.hidden = false;
+      clearDraftError();
+      clearActionAlert();
+      dialog.close();
+      setPressed("sent");
+    }
+
+    btnOpen.addEventListener("click", () => showProposed({ body: WORKFLOW_DRAFT, sources: true }));
+    btnEmpty.addEventListener("click", () => {
+      showProposed({ body: "", sources: false, error: "Enter draft text before sending." });
+    });
+    btnNone.addEventListener("click", () => showProposed({ body: WORKFLOW_DRAFT, sources: false }));
+    btnSaveFailed.addEventListener("click", () => {
+      const typed = WORKFLOW_DRAFT + ADDED_SENTENCE;
+      showProposed({ body: WORKFLOW_DRAFT, sources: true });
+      draft.value = typed;
+      showActionAlert("The replacement was not saved. Try again.");
+      setPressed("save-failed");
+      draft.focus();
+    });
+    btnResaveFailed.addEventListener("click", () => {
+      const stored = WORKFLOW_DRAFT + " The fee is $15.";
+      showProposed({ body: stored, sources: true });
+      status.textContent = "Replacement saved. This draft has not been sent.";
+      draft.value = WORKFLOW_DRAFT + " The fee is $20.";
+      showActionAlert("The replacement was not saved. Try again.");
+      setPressed("resave-failed");
+      draft.focus();
+    });
+    btnSending.addEventListener("click", () => {
+      showProposed({ body: WORKFLOW_DRAFT + ADDED_SENTENCE, sources: true });
+      dialog.close();
+      draft.disabled = true;
+      btnSave.disabled = true;
+      btnApprove.disabled = true;
+      setPressed("sending");
+    });
+    btnSendFailed.addEventListener("click", () => {
+      const typed = WORKFLOW_DRAFT + ADDED_SENTENCE;
+      showProposed({ body: typed, sources: true });
+      status.textContent = "Replacement saved. This draft has not been sent.";
+      showActionAlert("The draft was not sent. Try again.");
+      setPressed("send-failed");
+      draft.focus();
+    });
+    btnSent.addEventListener("click", showSent);
+
+    btnSave.addEventListener("click", () => {
+      const text = draft.value.trim();
+      if (!text) {
+        showDraftError("Enter draft text before saving.");
+        draft.focus();
+        return;
+      }
+      draft.value = text;
+      storedBody = text;
+      clearDraftError();
+      clearActionAlert();
+      status.textContent = "Replacement saved. This draft has not been sent.";
+      status.className = "status wait";
+      setPressed("open");
+    });
+
+    btnApprove.addEventListener("click", () => {
+      const text = draft.value.trim();
+      if (!text) {
+        showDraftError("Enter draft text before sending.");
+        draft.focus();
+        return;
+      }
+      draft.value = text;
+      clearDraftError();
+      dialog.showModal();
+    });
+
+    document.getElementById("btn-cancel").addEventListener("click", () => dialog.close());
+    document.getElementById("btn-confirm").addEventListener("click", () => {
+      storedBody = draft.value.trim();
+      draft.value = storedBody;
+      showSent();
+    });
+  </script>
+</body>
+</html>

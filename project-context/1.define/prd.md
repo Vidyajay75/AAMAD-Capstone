@@ -5,11 +5,11 @@
 This is the MVP Product Requirements Document for a greenfield capstone. It states what the MVP must do and how a test can tell that it did it. It does not select an application pattern, a runtime, or an agent roster. Those decisions belong to `@system.arch` in the SAD.
 
 **MRD:** `project-context/1.define/mrd.md`  
-**System description:** `project-context/1.define/system-description.md` is not present. Requirements are traced to the MRD, to the operator instruction for `*create-prd`, or to the operator decisions of 2026-11-14 and 2026-11-17 that close the open questions below. Where the system description would have settled a test and the operator has not, the gap stays an Open Question.  
+**System description:** `project-context/1.define/system-description.md` is not present. Requirements are traced to the MRD, to the operator instruction for `*create-prd`, or to the operator decisions of 2026-11-14, 2026-11-17, and 2026-11-25 that close the open questions below. Where the system description would have settled a test and the operator has not, the gap stays an Open Question.  
 **System concept:** A mortgage customer submits one servicing question in natural language. The solution classifies it, retrieves from approved mock knowledge, drafts an answer with source references, and either delivers that answer directly or places the question and the draft on one human approval gate.  
 **Selected runtime:** Not selected in this PRD. Deferred to the SAD.
 
-**MVP boundary from the operator instruction of 2026-11-13:** one user-facing happy path, one human approval gate, every system of record mocked, acceptance criteria testable, no unsourced number used as a target. The operator decisions of 2026-11-14 set the customer-specific fact list, the fixture approval mark, the conflict rule, escalation of a notice of error, a qualified written request, or a request for information, the claim-in-article check, synthetic fixtures, the technical-issue notice, a model call for drafting, and the limits of 200 questions a day, under 5 seconds, and at most 20 cents per question. The operator decisions of 2026-11-17 set that the representative who records approval is the sender, including in a later live operation, and that a 201st question in a day is processed the same as questions 1–200, with a log that the day exceeded 200.
+**MVP boundary from the operator instruction of 2026-11-13:** one user-facing happy path, one human approval gate, every system of record mocked, acceptance criteria testable, no unsourced number used as a target. The operator decisions of 2026-11-14 set the customer-specific fact list, the fixture approval mark, the conflict rule, escalation of a notice of error, a qualified written request, or a request for information, the claim-in-article check, synthetic fixtures, the technical-issue notice, a model call for drafting, and the limits of 200 questions a day, under 5 seconds, and at most 20 cents per question. The operator decisions of 2026-11-17 set that the representative who records approval is the sender, including in a later live operation, and that a 201st question in a day is processed the same as questions 1–200, with a log that the day exceeded 200. The operator decision of 2026-11-25 adds a manual edit of the open draft to the MVP: while the one approval item is open, the representative can replace the draft text, and approval sends the text as it stands.
 
 The one happy path is direct delivery of a supported answer to the mortgage customer. The one human approval gate is the representative’s review of an escalation. That gate is the same review the MRD already requires for the three escalation conditions. It is not an approval of a supported answer, and it is not a second gate after the representative reviews.
 
@@ -46,7 +46,7 @@ The cohort is a six-week demonstration of that one workflow, not a live servicin
 | User | Role in the MVP | Source |
 | --- | --- | --- |
 | Mortgage customer | Primary user. Submits the question and receives a supported answer directly. | MRD Context |
-| Mortgage customer support representative | Secondary user. Receives the question and the draft on the one approval gate. | MRD Context |
+| Mortgage customer support representative | Secondary user. Receives the question and the draft on the one approval gate, and may replace that draft text by hand before recording approval. | MRD Context; operator decision 2026-11-25 |
 
 Market segment size and growth are not calculated. The sourced context figures are the CFPB counts and the J.D. Power 2026 figures in the MRD. They are not a population the MVP must serve. Geographic expansion is N/A for this capstone. [MRD §1; MRD Claims We Will Not Make]
 
@@ -82,12 +82,13 @@ This section states constraints. It does not choose a pattern, a runtime, compon
 | MD-01 | One user-facing happy path | requirement | The product is given a question and the approved library. The hidden expected result is supported. The customer receives the answer and its source references, and no approval item is created. |
 | MD-02 | Five-step workflow | requirement | When the workflow completes, the observable order is submit, then a classification outcome, then source references drawn from approved knowledge, then a draft, then exactly one of the two outcomes. When it cannot complete, the result is FR-11. |
 | MD-03 | Direct delivery of a supported answer | requirement | Supported means the approved knowledge supports the answer, the question does not require customer-specific loan information, and the answer can be determined to be safe. The customer receives it without a representative. |
-| MD-04 | One human approval gate | requirement | The product is given a question and the approved library. The hidden expected result lists one or more of the three escalation conditions. Exactly one approval item is created with the question and the draft. The customer does not receive that response before approval is recorded. After approval, the customer receives that same draft and its source references. |
+| MD-04 | One human approval gate | requirement | The product is given a question and the approved library. The hidden expected result lists one or more of the three escalation conditions. Exactly one approval item is created with the question and the draft. The customer does not receive that response before approval is recorded. After approval, the customer receives the draft as it stands when approval is recorded, and its source references. |
 | MD-05 | Mock data for the workflow | requirement | Customer records, loan information, and knowledge articles used by a test are invented fixtures. They are not a servicing extract and do not use a real borrower’s name, loan number, or address. |
 | MD-06 | Customer-specific facts | requirement | A question is customer-specific when the answer needs a fact about one borrower or one loan: loan number, borrower name, property address, balance, interest rate, payment amount, due date, last payment, escrow amount, payoff amount, or delinquency or account status. A general servicing question that an approved article answers can still be supported. |
 | MD-07 | Approved mark and conflict | requirement | An article is approved when the fixture marks it approved. A draft may cite only those articles. When two approved articles disagree on a fact the answer needs, the recorded reason is cannot be determined to be safe. |
 | MD-08 | Notice of error, qualified written request, or request for information | requirement | When the question itself is one of those three, the recorded reason is customer-specific loan information. A general question about what the term means can still be supported from an approved article. |
-| MD-09 | Sender after approval | requirement | The representative who records approval is the sender. After that approval, the customer receives that same draft and its source references. A separate sender role is out of scope, including in a later live operation. |
+| MD-09 | Sender after approval | requirement | The representative who records approval is the sender. After that approval, the customer receives the draft as it stands when approval is recorded, and its source references. A separate sender role is out of scope, including in a later live operation. |
+| MD-10 | Manual edit of the open draft | requirement | While the one approval item is open, the representative can replace the draft text by hand. The question, the source references, and the recorded reason set stay as they were. The edit does not call the model and does not deliver the draft. Approval then sends the replacement text. A supported answer has no edit, because it has no approval item. |
 
 #### Must not do
 
@@ -114,7 +115,7 @@ This section states constraints. It does not choose a pattern, a runtime, compon
 | MP-02 | Source references | requirement | On direct delivery, every source reference resolves to an article the fixture marks approved. |
 | MP-03 | Claims match the cited article | requirement | Every factual claim in the draft about a fee, rate, account status, policy, or loan fact appears in a cited approved article. A claim of that kind that is absent from those articles makes the recorded set include unsupported, and the set does not contain supported. |
 
-Trace: MD-02, MD-03, MD-05, MN-01, MN-04, MN-05, and MP-02 trace to MRD Context and MRD §2. MD-01, MD-04, MN-02, and MN-03 trace to MRD Context plus the operator `*create-prd` instruction. MN-06 traces to MRD Claims We Will Not Make. MD-06, MD-07, MD-08, MC-01, and MP-03 trace to the operator decisions of 2026-11-14. MD-09 and the 201st-question rule in MC-01 trace to the operator decisions of 2026-11-17. The MRD had left those items open.
+Trace: MD-02, MD-03, MD-05, MN-01, MN-04, MN-05, and MP-02 trace to MRD Context and MRD §2. MD-01, MD-04, MN-02, and MN-03 trace to MRD Context plus the operator `*create-prd` instruction. MN-06 traces to MRD Claims We Will Not Make. MD-06, MD-07, MD-08, MC-01, and MP-03 trace to the operator decisions of 2026-11-14. MD-09 and the 201st-question rule in MC-01 trace to the operator decisions of 2026-11-17. MD-10 traces to the operator decision of 2026-11-25. The MRD had left the earlier items open.
 
 **Runtime constraints**
 
@@ -227,19 +228,19 @@ Trace: MRD Escalation conditions; operator `*create-prd`.
 Acceptance criteria:
 
 - The product is given a question and the approved library. The hidden expected result lists one or more of the three escalation conditions. Exactly one approval item is created with the question and the draft. The recorded set matches that hidden result. The customer does not receive that response before approval is recorded.
-- The representative role can open the item and record approval.
-- After approval is recorded, the customer receives that same draft, including its source references.
+- The representative role can open the item, replace the draft text under FR-13, and record approval.
+- After approval is recorded, the customer receives the draft as it stands at approval, including its source references. That text is the workflow draft when the representative did not edit it, and the representative’s replacement when they did.
 - The test fails if approval is recorded and the customer still has no answer.
 - Elapsed time from submit until the customer can see the waiting state is under 5 seconds. Representative review time is outside that interval. The recorded model or provider cost of that question is at most 20 cents. The product records that cost.
 - A second approval item, a second approver, or an approval step on a supported answer fails the test.
-- The representative who records approval is the sender. After approval is recorded, the product delivers that same draft. A separate sender role is out of scope, including in a later live operation.
+- The representative who records approval is the sender. After approval is recorded, the product delivers the draft as it stands at approval. A separate sender role is out of scope, including in a later live operation.
 
 **FR-08. Customer sees a non-answer state while the gate is open.**  
 Trace: MRD rule that an escalated response is not sent before review; operator requirement that acceptance criteria be testable. The wording of the waiting notice is not specified here. The technical-issue sentence is specified in FR-11.
 
 Acceptance criteria:
 
-- Given an open approval item, when the customer views the result of that question, then the surface does not present the draft as the answer.
+- Given an open approval item, when the customer views the result of that question, then the surface does not present the draft as the answer. That includes a draft the representative has replaced under FR-13.
 - The surface shows that the question is waiting on representative review.
 - Layout, channel, and the exact words of that notice belong to `@ux.designer`.
 
@@ -248,7 +249,7 @@ Trace: MRD “What is mocked”; operator `*create-prd`.
 
 Acceptance criteria:
 
-- The knowledge articles, customer records, and loan information used by FR-01 through FR-12 are invented fixtures. They are not a servicing extract and do not use a real borrower’s name, loan number, or address.
+- The knowledge articles, customer records, and loan information used by FR-01 through FR-13 are invented fixtures. They are not a servicing extract and do not use a real borrower’s name, loan number, or address.
 - The workflow does not require a network call to a mortgage servicing platform, a CRM, Salesforce, Zendesk, or another system of record in order to pass. Drafting may call a model.
 - A question whose answer needs a fact on the MD-06 list still escalates when a mock loan record is in the data the product can search. The mock record is not a live loan lookup.
 
@@ -289,6 +290,20 @@ Acceptance criteria:
 - The test may set the recorded daily count to 200. It does not have to submit 200 questions first.
 - One such question is the smallest set that makes this outcome observable.
 
+**FR-13. Representative edits the open draft by hand.**  
+Trace: operator decision of 2026-11-25.
+
+Acceptance criteria:
+
+- Given an open approval item, when the representative role supplies replacement text for the draft, then the item stores that text as the draft. The question, the source references, and the recorded reason set are unchanged.
+- The edit does not call the model, does not create a second approval item, and does not deliver the draft to the customer. While the item stays open, the customer view remains FR-08, including when the draft text has been replaced.
+- Given that replacement, when the representative records approval, then the customer receives the replacement text and the source references already on the item. The test fails if the customer receives the workflow draft instead of the replacement.
+- Given no replacement, when the representative records approval, then the customer receives the draft the workflow created.
+- A replacement that leaves no answer text fails the test. After approval is recorded, a further edit fails the test. The sent text stays the text that was approved.
+- Reject, a second approver, a second model draft, and an edit of a supported answer are out of scope. A supported answer has no approval item.
+- Representative edit time is outside the under-5-second interval. The edit records no additional model or provider cost.
+- Any escalation fixture from FR-10 can be the item under test. A new fixture is not required.
+
 **Enhanced Features (Priority P1)**
 
 None. The operator limited this PRD to the MVP.
@@ -301,6 +316,7 @@ None. The operator limited this PRD to the MVP.
 - An uptime number, a concurrency number, a readability score, or an accuracy percentage.
 - A second customer channel or a second happy path.
 - Measurement of complaint reduction, satisfaction change, containment, savings, or ROI.
+- A reject action on the approval item.
 
 ## 5. Non-Functional Requirements
 
@@ -336,7 +352,7 @@ The MVP has two roles and one customer success path.
 - The customer can submit natural language and, on the happy path, read the answer and its source references.
 - On an escalation, the customer sees the waiting state in FR-08 and does not see the draft as the answer.
 - On a technical failure, the customer sees the sentence in FR-11, the error is logged, and no approval item is created.
-- The representative can open the one approval item, read the question and the draft, and record approval. After that approval, the customer receives that same draft and its source references. The representative who records approval is the sender.
+- The representative can open the one approval item, read the question and the draft, replace the draft text by hand while the item is open, and record approval. After that approval, the customer receives the draft as it stands at approval, and its source references. The representative who records approval is the sender.
 
 Channel, screen layout, visual design, and a disability-access standard are not decided. `@ux.designer` owns them if a surface is in scope. This PRD does not name a UI library or a device size. [MRD §3 Implications]
 
@@ -355,7 +371,7 @@ No business target is set. The CFPB counts and the J.D. Power score stay context
 
 **Technical Metrics**
 
-The MVP succeeds when FR-10, FR-11, and FR-12 pass and each question meets MC-01. No accuracy percentage is set. A draft’s fee, rate, account status, policy, and loan-fact claims must appear in a cited approved article. That check is MP-03.
+The MVP succeeds when FR-10, FR-11, FR-12, and FR-13 pass and each question meets MC-01. No accuracy percentage is set. A draft’s fee, rate, account status, policy, and loan-fact claims must appear in a cited approved article. That check is MP-03.
 
 **User Experience Metrics**
 
@@ -366,7 +382,7 @@ No satisfaction score and no readability score are set. “Easy to understand”
 **Development Phases**
 
 - Phase 1, Define: this PRD is the requirements artifact. User stories are in `project-context/1.define/user-stories/`. The SAD is next and is owned by `@system.arch`.
-- Phase 2, Build: setup, then frontend and backend, then integration, then QA, against FR-01 through FR-12.
+- Phase 2, Build: setup, then frontend and backend, then integration, then QA, against FR-01 through FR-13.
 - Phase 3, Deliver: deploy configuration and runbook after the build artifacts exist. This PRD does not authorize a live deploy.
 
 **Resource Requirements**
@@ -389,7 +405,7 @@ N/A. This is a six-week capstone on mocked data. It does not pick a commercial s
 
 ## Quality Assurance Checklist
 
-- [x] Requirements traceable to the MRD, to the operator `*create-prd` instruction, or to the operator decisions of 2026-11-14 and 2026-11-17. The system description is absent and is not used as a source.
+- [x] Requirements traceable to the MRD, to the operator `*create-prd` instruction, or to the operator decisions of 2026-11-14, 2026-11-17, and 2026-11-25. The system description is absent and is not used as a source.
 - [x] Technical constraints are stated without a runtime, a pattern, or a roster. The SAD owns those choices.
 - [x] Success metrics match the fixture tests and the operator limits of 200 questions a day, under 5 seconds, and at most 20 cents per question. Unsourced business outcomes are not targets.
 - [x] MVP scope is P0. P1 is empty. P2 lists deferred work.
@@ -401,6 +417,7 @@ N/A. This is a six-week capstone on mocked data. It does not pick a commercial s
 - Operator instruction for `*create-prd`, 2026-11-13: MVP only; one user-facing happy path; one human approval gate; mock every external system; testable acceptance criteria; trace to the MRD or the system description; leave pattern, runtime, and agent roster to the SAD; unsourced numbers go to Open Questions.
 - Operator decisions, 2026-11-14: accept the customer-specific fact list; the fixture approved mark; conflict escalates as cannot be determined to be safe; a notice of error, a qualified written request, or a request for information escalates as customer-specific; a fee, rate, account status, policy, or loan-fact claim must appear in a cited approved article; no readability test; fixtures are synthetic; 200 calls a day, latency under 5 seconds, and at most 20 cents per transaction; no separate concurrency or uptime number; log the error and show “We are facing a technical issue at this point. Check back later.”; drafting may call a model.
 - Operator decisions, 2026-11-17: the representative who records approval is the sender, including in a later live operation; a 201st question in a day is processed the same as questions 1–200, and the product logs that the day exceeded 200.
+- Operator decision, 2026-11-25: while the one approval item is open, the representative can replace the draft text by hand, and approval sends the text as it stands.
 - `aamad.config.yml`: `project.mode` is `greenfield`. The file also contains `runtime.target`. That value is not a requirement of this PRD.
 - System description: not present at `project-context/1.define/system-description.md`.
 
@@ -408,7 +425,9 @@ N/A. This is a six-week capstone on mocked data. It does not pick a commercial s
 
 - The MRD is the product scope for users, the five steps, the three escalation conditions, direct delivery of a supported answer, mocked data, and the claims this product will not make.
 - “One human approval gate” means the representative’s review of an escalation. It does not add a review of supported answers. The earlier MRD decision that a supported answer is delivered directly remains in force.
-- The representative who records approval is the sender. After that approval, the product delivers that same draft and its source references to the customer. That rule holds for this MVP and for a later live operation.
+- The representative who records approval is the sender. After that approval, the product delivers the draft as it stands at approval, and its source references, to the customer. That rule holds for this MVP and for a later live operation.
+- “Edit the draft manually” means the representative replaces the draft body with text they supply while the item is open. It does not mean a second model rewrite, an edit of the question, an edit of the source references, or an edit of the recorded reason set. Screen layout of that edit belongs to `@ux.designer`.
+- MP-03 still applies to the workflow draft that opened the gate. This revision does not add a second model call or a second claim-in-article pass on the representative’s replacement text. Whether that replacement must itself satisfy MP-03 before approval is an Open Question.
 - The customer-visible waiting state in FR-08 is required so the escalation path can be tested. The words and layout of that waiting state are not specified. The technical-issue sentence is specified in FR-11.
 - The expected result is the tester’s answer key. It may list more than one escalation reason. It is not given to the product. The product receives the question and the approved-article library and searches that library. The MVP meanings of customer-specific, approved, and a matching claim are the operator decisions of 2026-11-14.
 - “At least one” fixture per outcome is the smallest set that makes FR-10 and FR-11 observable. It is not the daily capacity of 200 questions.
@@ -425,14 +444,14 @@ Closed by the operator on 2026-11-14: the customer-specific fact list, the fixtu
 
 Closed by the operator on 2026-11-17: the representative who records approval is the sender, including in a later live operation; a 201st question in a day is processed the same as questions 1–200, and the product logs that the day exceeded 200.
 
-Still unresolved: none.
+Still unresolved: whether a representative’s replacement text must satisfy MP-03 (every fee, rate, account status, policy, or loan-fact claim appears in a cited approved article) before approval can be recorded. The operator asked for a manual edit and did not add a second check. This PRD does not require that check until the operator closes the question.
 
 ## Audit
 
-- Timestamp: 2026-11-17T08:15:00-05:00
+- Timestamp: 2026-11-25T10:32:00-05:00
 - Persona id: `product-mgr`
-- Action: `create-prd` (revision: operator decisions of 2026-11-17 close who may send after approval and the 201st-question rule, and set MD-09 and FR-12)
-- Prior revision: 2026-11-14T13:56:00-05:00, operator decisions of 2026-11-14 close the open questions listed above and set MC-01, MP-03, MD-06, MD-07, MD-08, and FR-11. 2026-11-14T11:15:00-05:00, the product records every escalation reason that applies. 2026-11-14T11:10:00-05:00, the risk table claims only the source-note check. 2026-11-14T10:59:00-05:00, after approval the customer receives that same draft. 2026-11-14T10:46:00-05:00, expected fixture result is hidden from the product. Original write: 2026-11-13T22:44:29-05:00, action `create-prd`.
+- Action: `create-prd` (revision: operator decision of 2026-11-25 adds a manual edit of the open draft to the MVP as MD-10 and FR-13)
+- Prior revision: 2026-11-17T08:15:00-05:00, operator decisions of 2026-11-17 close who may send after approval and the 201st-question rule, and set MD-09 and FR-12. 2026-11-14T13:56:00-05:00, operator decisions of 2026-11-14 close the open questions listed above and set MC-01, MP-03, MD-06, MD-07, MD-08, and FR-11. 2026-11-14T11:15:00-05:00, the product records every escalation reason that applies. 2026-11-14T11:10:00-05:00, the risk table claims only the source-note check. 2026-11-14T10:59:00-05:00, after approval the customer receives that same draft. 2026-11-14T10:46:00-05:00, expected fixture result is hidden from the product. Original write: 2026-11-13T22:44:29-05:00, action `create-prd`.
 - Resolved runtime: not recorded. Pattern, runtime, and agent roster are left to the SAD. `runtime.target` in `aamad.config.yml` is not a requirement of this document. `AAMAD_TARGET_RUNTIME` was not applied.
 - Prompt trace: omitted. This artifact is Define-phase requirements traced to the MRD and the operator decisions. It is not a production model response and it does not select an application pattern.
-- Scope honored: MVP only; one customer happy path; one human approval gate; systems of record mocked; drafting may call a model; operator-sourced limits only; no SAD; no application code.
+- Scope honored: MVP only; one customer happy path; one human approval gate; manual edit of the open draft; systems of record mocked; drafting may call a model; operator-sourced limits only; no SAD; no application code.
