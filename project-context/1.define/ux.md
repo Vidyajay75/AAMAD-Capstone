@@ -256,9 +256,9 @@ Operator recorded `approved` on 2026-11-25 for this FR-13 revision (no requested
 - Operator 2026-11-30 (technical issue): a submit that returns a `question_id` and `disposition=technical_issue` goes to `/customer/questions/:question_id` and shows only the FR-11 sentence. The submitted question and Submit are absent. A new question starts at `/customer`. A submit that never returns a `question_id` stays on the form with “The question was not submitted. Try again.”
 - Operator 2026-11-30 (acceptance rows): UX-001 through UX-019 stay the acceptance table. “No approval item for this question id.”, cancel on the confirm dialog, Approve and send of a field that differs from the stored body, and the permission sentence stay in the flow and the state matrix. They are not separate acceptance rows.
 - The accessibility baseline in `.cursor/skills/product-design/accessibility.md` is in scope for the primary task. Full WCAG audit and assistive-technology lab testing stay deferred unless the operator asks.
-- “Easy to understand” remains intent. No readability score.
+- Operator decision of 2026-11-14, confirmed for this file on 2026-12-01: “Easy to understand” stays intent. No readability score and no readability test.
 - Diagram type is flowchart, size `doc-inline` (960×600). Cut from the figure: classify, draft, citation check, daily count, cost, `performance_miss`, representative edit.
-- This file does not add a claim-in-article pass on the replacement. That remains the PRD Open Question.
+- Operator decision of 2026-11-30: this file does not add a claim-in-article pass on the replacement. MP-03 stays on the workflow draft. Approval sends the replacement as written. The representative who records approval is the sender.
 
 ## Sources
 
@@ -275,10 +275,22 @@ Operator recorded `approved` on 2026-11-25 for this FR-13 revision (no requested
 - Which frontend framework and UI library should `setup.md` record? Tokens above are CSS variables until that choice exists.
 - How does the test set customer vs representative role on the two route trees? This file specifies labels and permission copy, not cookies or headers.
 - Closed for this file on 2026-11-27: after approval, the customer read is `disposition=supported` with the stored draft and `source_refs`. SAD §4 records that. The recorded reason set stays as it was.
-- What evidence shows that an answer is easy to understand? Still no readability test (SAD Open Questions).
+- Closed for this file on 2026-12-01: “Easy to understand” stays intent. No readability score and no readability test. The PRD closed this on 2026-11-14.
 - Closed for this file: `source_refs` display is each article id as returned, or “None.” Closed for this file: the representative draft is editable while proposed (FR-13). Operator approved this revision on 2026-11-25.
 
 ## Audit
+
+- Persona id: `ux-designer`
+- Action: `design-ux` (revision: operator confirmed no readability test)
+- Timestamp: 2026-12-01T15:36:00-05:00
+- Operator choice: “Easy to understand” stays intent. No readability score.
+- Scope honored: the leftover open question. No production frontend. No other UX change.
+
+- Persona id: `ux-designer`
+- Action: `design-ux` (revision: operator closed the replacement MP-03 question)
+- Timestamp: 2026-11-30T17:51:00-05:00
+- Operator choice: MP-03 stays on the workflow draft. Approval sends the replacement as written. The representative who records approval is the sender.
+- Scope honored: the sentence that pointed at the PRD open question. No production frontend. No other UX change.
 
 - Persona id: `ux-designer`
 - Action: `design-ux`

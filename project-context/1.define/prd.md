@@ -427,7 +427,7 @@ N/A. This is a six-week capstone on mocked data. It does not pick a commercial s
 - “One human approval gate” means the representative’s review of an escalation. It does not add a review of supported answers. The earlier MRD decision that a supported answer is delivered directly remains in force.
 - The representative who records approval is the sender. After that approval, the product delivers the draft as it stands at approval, and its source references, to the customer. That rule holds for this MVP and for a later live operation.
 - “Edit the draft manually” means the representative replaces the draft body with text they supply while the item is open. It does not mean a second model rewrite, an edit of the question, an edit of the source references, or an edit of the recorded reason set. Screen layout of that edit belongs to `@ux.designer`.
-- MP-03 still applies to the workflow draft that opened the gate. This revision does not add a second model call or a second claim-in-article pass on the representative’s replacement text. Whether that replacement must itself satisfy MP-03 before approval is an Open Question.
+- Operator decision of 2026-11-30: MP-03 stays on the workflow draft that opened the gate. Approval sends the representative’s replacement as written. The representative who records approval is the sender. There is no second claim-in-article pass on the replacement and no second model call.
 - The customer-visible waiting state in FR-08 is required so the escalation path can be tested. The words and layout of that waiting state are not specified. The technical-issue sentence is specified in FR-11.
 - The expected result is the tester’s answer key. It may list more than one escalation reason. It is not given to the product. The product receives the question and the approved-article library and searches that library. The MVP meanings of customer-specific, approved, and a matching claim are the operator decisions of 2026-11-14.
 - “At least one” fixture per outcome is the smallest set that makes FR-10 and FR-11 observable. It is not the daily capacity of 200 questions.
@@ -444,9 +444,18 @@ Closed by the operator on 2026-11-14: the customer-specific fact list, the fixtu
 
 Closed by the operator on 2026-11-17: the representative who records approval is the sender, including in a later live operation; a 201st question in a day is processed the same as questions 1–200, and the product logs that the day exceeded 200.
 
-Still unresolved: whether a representative’s replacement text must satisfy MP-03 (every fee, rate, account status, policy, or loan-fact claim appears in a cited approved article) before approval can be recorded. The operator asked for a manual edit and did not add a second check. This PRD does not require that check until the operator closes the question.
+Closed by the operator on 2026-11-30: a representative’s replacement does not have to satisfy MP-03 before approval. MP-03 stays on the workflow draft that opened the gate. Approval sends the replacement as written. The representative who records approval is the sender.
 
 ## Audit
+
+- Timestamp: 2026-11-30T17:51:00-05:00
+- Persona id: `product-mgr`
+- Action: `create-prd` (revision: operator closed the replacement MP-03 question)
+- Operator choice: MP-03 stays on the workflow draft. Approval sends the replacement as written. The representative who records approval is the sender.
+- Prompt trace: omitted. This revision records the operator’s acceptance. It is not a production model response.
+- Scope honored: PRD close of this question, plus the matching lines in US-004, the SAD, the frontend SFS, and `ux.md`. No application code.
+
+
 
 - Timestamp: 2026-11-25T10:32:00-05:00
 - Persona id: `product-mgr`

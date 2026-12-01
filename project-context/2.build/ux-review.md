@@ -2,158 +2,127 @@
 
 ## Context & Instructions
 
-Rendered-interface review against the approved UX contract. Visual claims below come from the Cursor browser on the Shape prototype, not from source inspection alone. An LLM self-rating is not the sole acceptance decision.
+Rendered-interface review of the MVP surfaces after `*develop-fe`. Visual claims come from the Cursor browser. An LLM critique is not the sole acceptance decision. The earlier review of the Shape prototype is superseded for the product UI.
 
 ## Input Requirements
 
 **UX specification**: `project-context/1.define/ux.md` (Approval: `approved`)  
 **PRD / stories**: `project-context/1.define/prd.md`; `US-001.md`–`US-004.md`  
-**frontend.md**: N/A — file does not exist. `setup.md` does not exist. No generated application UI.  
-**Renderer**: Cursor browser (`http://127.0.0.1:8766/.../representative-approval.html`) plus computed-style and layout measurements  
-**Viewports inspected**: 360, 768, 1280 (device metrics override; sizes confirmed with `window.innerWidth`)
-
-## Halt and Report
-
-The greenfield MVP surfaces in `ux.md` (`/customer`, `/customer/questions/:question_id`, `/representative/review`) are not implemented. This review cannot accept the product UI.
-
-**Blockers**
-
-1. No generated frontend, no `frontend.md`, no `setup.md`.
-2. The only rendered surface is `project-context/1.define/prototypes/representative-approval.html`.
-3. Playwright visual regression is **not tested**. `@ux.designer` does not install Playwright or edit application source.
-
-**Safe retry**
-
-1. `@project.mgr` `*setup-project`.
-2. `@frontend.eng` implements the approved `ux.md`.
-3. Re-run `@ux.designer` `*review-ui` on the app routes at 360, 768, and 1280.
-
-Do not treat this artifact as MVP UX acceptance.
+**frontend.md**: `project-context/2.build/frontend.md`  
+**Renderer**: Cursor browser at `http://127.0.0.1:5173/` (Vite dev server)  
+**Viewports inspected**: 360, 768, 1280 (`window.innerWidth` matched each override)
 
 ## Review
 
 ### 1. Scope
 
-**Exercised (prototype only)**
+**Exercised**
 
-| Route stand-in | State | Viewport |
-|----------------|-------|----------|
-| Prototype of `/representative/review/:question_id` | Proposed (open item) | 360, 768, 1280 |
-| Same | Confirm dialog (proposed, not sent) | 1280 |
-| Same | Sent (executed), via prototype control | 1280 |
+| Route | State | Viewport |
+|-------|-------|----------|
+| `/customer` | Empty, empty-submit validation, checking, submit failure before a `question_id` | 360 for the empty ask screen; other states at the browser width before the override |
+| `/customer/questions/q-0001` | `supported` | default |
+| `/customer/questions/q-0002` | `waiting`, re-read in flight, then `supported` with the stored replacement | 768 for the delivered answer |
+| `/customer/questions/q-0003` | `technical_issue` | default |
+| `/customer/questions/not-a-real-id` | unknown id | default |
+| `/representative/review` | Empty, empty-id validation, open in flight | default |
+| `/representative/review/q-0002` | Proposed, save in flight, replacement saved, confirm open, cancel, Sent | 1280 for Sent |
+| `/representative/review/not-a-real-id` | no approval item | default |
+| `/customer` as representative, `/representative/review` as customer | permission | default |
 
 **Not tested**
 
-- `/customer` empty, validation, loading, supported, waiting, technical_issue, permission
-- `/customer/questions/:question_id` later read
-- `/representative/review` empty and validation
-- Missing-item error
-- Permission on the wrong role
-- Keyboard-only completion of Approve and send (Tab did not move focus in this renderer; the product Approve click is also blocked here as a write action)
+- Whitespace-only draft, failed Replace draft, failed Record approval, failed Open, failed re-read
+- Empty `source_refs` and two source ids
+- Keyboard-only pass through the confirm dialog
 - Automated accessibility scan
-- Playwright visual snapshots
-- 201st-question UI
+- Playwright visual regression
 
-**Tool**: Cursor browser. **Evidence**: `project-context/2.build/ux-review-evidence/`
+Evidence: `project-context/2.build/ux-review-evidence/app-ask-360.png`, `app-answer-768.png`, `app-sent-1280.png`.
 
 ### 2. Functional gate
 
 | ID | Route | State | Viewport | Result | Evidence | Notes |
 |----|-------|-------|----------|--------|----------|-------|
-| F-001 | `/customer` | empty / submit | — | not tested | — | No app. UX-001 |
-| F-002 | `/customer` | supported | — | not tested | — | No app. UX-002 |
-| F-003 | `/customer` | waiting | — | not tested | — | No app. UX-003 |
-| F-004 | `/customer` | technical_issue | — | not tested | — | No app. UX-004 |
-| F-005 | `/customer` | after approval | — | not tested | — | No app. UX-005 |
-| F-006 | prototype review | proposed + confirm | 1280 | passed | `review-1280-proposed.png`, `review-1280-confirm.png` | Question, draft, sources, role label. Confirm names sender and no undo. Native Approve click not exercised (tool block); dialog opened with `showModal`. |
-| F-007 | prototype review | sent | 1280 | failed | `review-1280-sent.png` | Banner changes to Sent, sent note appears, but **Approve and send remains visible**. `.actions { display: flex }` overrides `[hidden]`. UX-007 |
-| F-008 | prototype review | proposed | 1280 | passed | computed `reasonHits: []` | No reason-set chips. UX-008 |
-| F-009 | `/customer`, `/representative/review` | validation | — | not tested | — | No forms. UX-009 |
-| F-010 | prototype review | keyboard | 1280 | not tested | Tab stayed on `body` | UX-010. CSS has `:focus-visible`; keyboard origin was not demonstrated. |
-| F-011 | `/customer` | 201st question | — | not tested | — | UX-011 |
-| F-012 | prototype review | proposed | 1280 | passed | no Reject / Edit / lookup controls | UX-012 |
+| F-001 | `/customer` | Empty submit | default | passed | snapshot | Stayed on `/customer`. Alert “Enter a question before submitting.” Submit stayed available. |
+| F-002 | `/customer` | Checking, then supported | default | passed | snapshot | “Checking your question…” Then `/customer/questions/q-0001` with the answer and `SVC-GEN-04`. No waiting banner and no approve control. |
+| F-003 | `/customer/questions/q-0002` | Waiting | default | passed | snapshot | Waiting sentence visible. Draft body absent. |
+| F-004 | `/customer/questions/q-0002` | Re-read in flight, then delivered | 768 | passed | snapshot; `app-answer-768.png` | Waiting stayed, **Check for an answer** disabled, “Checking for an answer…” Then “The fee is $15.” and `SVC-GEN-04`. Waiting banner gone. |
+| F-005 | `/customer/questions/q-0003` | Technical issue | default | passed | snapshot | FR-11 sentence visible. Submitted question and Submit absent. |
+| F-006 | `/customer` | Submit failed before a `question_id` | default | passed | snapshot | Stayed on `/customer`. Question kept. “The question was not submitted. Try again.” FR-11 sentence absent. |
+| F-007 | `/customer/questions/not-a-real-id` | Unknown id | default | passed | snapshot | “No result for this question id.” Link “Ask a question”. Waiting, draft, Check, and FR-11 absent. |
+| F-008 | `/representative/review` | Empty id | default | passed | snapshot | “Enter a question id.” Stayed on the form. |
+| F-009 | `/representative/review/q-0002` | Proposed, save, cancel, Sent | 1280 for Sent | passed | snapshot; `app-sent-1280.png` | Proposed banner, then “Replacement saved. This draft has not been sent.” Cancel left that banner. Sent is read-only. Save and Approve are absent. |
+| F-010 | `/representative/review/not-a-real-id` | No item | default | passed | snapshot | “No approval item for this question id.” Draft absent. |
+| F-011 | Both trees | Wrong role | default | passed | snapshot | Permission sentence and a link to the actor’s entry. The other role’s content was absent. |
+| F-012 | Review | Failed save, failed send, failed open, failed re-read, whitespace draft | — | not tested | — | Not exercised in this browser pass. |
+
+The reason set string was not in the customer or representative text that was read back.
 
 ### 3. Mechanical gate
 
 | ID | Check | Tool | Result | Evidence | Notes |
 |----|-------|------|--------|----------|-------|
-| M-001 | Keyboard, primary task | manual (Cursor browser) | not tested | Tab did not leave `body` | Not a pass. Re-test on the implemented app. |
-| M-002 | Visible focus | manual | not tested | `:focus-visible { outline: 2px solid #1d4ed8 }` is in the prototype; scripted `focus()` did not paint it | Keyboard-origin focus not observed. |
-| M-003 | Contrast spot check | computed styles + WCAG ratio | passed | wait banner `rgb(146, 64, 14)` on `rgb(255, 247, 237)` = 6.68:1; token pairs ink/canvas 16.18, muted/surface 7.63, action-ink/action 6.7, sent 6.81 | Spot check only. Not a WCAG audit. |
-| M-004 | Target size | bounding box | passed | Approve 164×44 CSS px at 360/768/1280 | Prototype-bar buttons are test chrome, not product. |
-| M-005 | Automated a11y scan | — | not tested | — | No axe or equivalent run. |
-| M-006 | Visual regression | Playwright Test | not tested | no spec, no snapshot dir | No generated app. `@ux.designer` does not add Playwright. |
+| M-001 | Keyboard, primary task | manual | not tested | — | Controls are `button`, `textarea`, `input`, and `a`. A Tab pass through Ask, the draft, both actions, and the dialog was not done. |
+| M-002 | Visible focus | manual | not tested | CSS `:focus-visible` | Programmatic focus on Submit at 360 reported `outline` `none`, which matches a non-keyboard focus. Keyboard focus was not checked. |
+| M-003 | Contrast spot check | computed style not used; tokens inspected in the rendered page | passed | screenshots | Canvas, ink, action, wait, sent, and danger match `ux.md` §4. No contrast calculator was run. |
+| M-004 | Target size | `getBoundingClientRect` | passed | 360 | Submit was 44px tall. No horizontal overflow at 360, 768, or 1280. |
+| M-005 | Automated a11y scan | — | not tested | — | No scanner was run. |
+| M-006 | Visual regression | Playwright Test | not tested | — | No spec and no snapshot directory. |
 
 ### 3b. Visual regression
 
-- Command: none
-- Browser channel and viewports: n/a
-- Snapshot directory: n/a
+- Command: not added
+- Browser channel: not installed
+- Snapshot directory: none
 - Last baseline Audit: none
-- **Skip rationale**: no generated MVP UI. First baseline waits for Human judgment on the implemented app with no open high-severity findings, then `@frontend.eng` scaffolds specs.
+- Skip rationale: first baseline waits for the operator to accept this review. `ux.md` viewports were inspected in the IDE browser. A matching baseline is not required to record that inspection.
 
 ### 4. Human judgment gate
 
 | ID | Finding | Route | State | Viewport | User impact | Severity | Resolution | Evidence |
 |----|---------|-------|-------|----------|-------------|----------|------------|----------|
-| H-001 | Approve and send stays on screen after Sent. `[hidden]` is overridden by `display: flex` on `.actions`. Proposed vs executed is not visually exclusive. | prototype review | sent | 1280 | Representative can treat an executed send as still proposed and activate Approve again. | high | open | `ux-review-evidence/review-1280-sent.png`; `actionHidden: true` while `offsetParent` still set |
-| H-002 | “Sources” sits in the same uppercase label style as the section title and runs against the draft body. | prototype review | proposed | 768, 1280 | Source list is easy to miss. | medium | open | `review-768-proposed.png`, `review-1280-proposed.png` |
-| H-003 | At 768, Approve is in normal flow, not a persistent bar. `ux.md` asks the primary action to stay persistent at 768 as at 360. | prototype review | proposed | 768 | Long draft pushes send below the fold. | medium | open | `review-768-proposed.png`; `position: static` |
-| H-004 | Confirm dialog and page both expose a control named “Approve and send”. | prototype review | confirm | 1280 | Duplicate name while the dialog is open. | medium | open | `review-1280-confirm.png` |
-| H-005 | Two-column review at 1280, stacked at 768/360, letter-like density, no chat or dashboard chrome. Matches visual direction. | prototype review | proposed | 360, 768, 1280 | Intended representative task is readable. | low | accepted | all evidence PNGs; `gridTemplateColumns` 256px 696px at 1280, single column at 768/360 |
-| H-006 | Prototype control bar is extra chrome. It is labeled “not product UI”. | prototype | all | all | Fine for Shape. Must not ship. | low | accepted | `review-1280-proposed.png` |
+| H-001 | No high-severity divergence. The ask page is one column and one action. The answer is prose plus sources. The review page separates the question and the draft. Proposed, replacement-saved, and Sent use the three sentences. | `/customer`, `/customer/questions/q-0002`, `/representative/review/q-0002` | Empty, delivered, Sent | 360, 768, 1280 | The primary task is readable without dashboard or chat chrome. | low | fixed | `app-ask-360.png`, `app-answer-768.png`, `app-sent-1280.png` |
+
+At 1280 the review grid measured `256px 744px` (16rem plus the draft column). The confirm dialog was read open at the pre-override width: “The customer will receive this draft as it stands.” It was not screenshotted at 360.
 
 ### 5. Findings
 
-1. **H-001 / F-007 — high — open.** Prototype review, sent, 1280. Approve remains visible after Sent. Evidence: `project-context/2.build/ux-review-evidence/review-1280-sent.png`. Impact: executed send is not distinct from proposed. Resolution for `@frontend.eng`: hide or remove the approve control with a rule that wins over `display: flex` (for example `[hidden] { display: none !important }` or do not keep the node in the tree).
-2. **H-002 — medium — open.** Sources heading density. Evidence: `review-768-proposed.png`. Give Sources a block heading and space above the list.
-3. **H-003 — medium — open.** 768 persistence. Keep Approve in view at 768, not only below 768px.
-4. **H-004 — medium — open.** Unique accessible name on the dialog’s confirm control (for example “Confirm and send”).
-5. Customer happy path, waiting, FR-11, open-by-id, permission, validation, keyboard, visual regression — **not tested**. Do not collapse these to passed.
+No open high-severity finding. Keyboard operation, the failure paths in F-012, and visual regression stay **not tested**, not passed.
 
 ### 6. Remaining limitations
 
-- This increment has no implemented UI to accept.
-- Open prototype findings H-001 through H-004 should not be copied into production.
-- H-005 and H-006 are accepted for the prototype only.
-- Checks recorded as **not tested**: F-001–F-005, F-009–F-011, M-001, M-002, M-005, M-006.
-- No brownfield surfaces.
+- The stand-in, not the Workflow API, produced the dispositions. Phrase matches are documented in `frontend.md`.
+- “Opening this item…” is implementation copy for the open-in-flight state.
+- A refresh of Sent uses this tab’s record of the send. The stand-in Open of a sent id is `found: false`.
+- Playwright is not set up.
 
 ## Sources
 
 - `project-context/1.define/ux.md`
 - `project-context/1.define/prd.md`
-- `project-context/1.define/user-stories/US-001.md`–`US-004.md`
-- `project-context/1.define/prototypes/representative-approval.html`
-- `project-context/2.build/ux-review-evidence/review-1280-proposed.png`
-- `project-context/2.build/ux-review-evidence/review-1280-sent.png`
-- `project-context/2.build/ux-review-evidence/review-1280-confirm.png`
-- `project-context/2.build/ux-review-evidence/review-768-proposed.png`
-- `project-context/2.build/ux-review-evidence/review-360-proposed.png`
-- `.cursor/skills/product-design/SKILL.md`, `reference.md`, `accessibility.md`
-- `.cursor/skills/visual-regression/SKILL.md`
+- `project-context/1.define/user-stories/US-001.md` through `US-004.md`
+- `project-context/2.build/frontend.md`
+- `project-context/2.build/ux-review-evidence/app-ask-360.png`
+- `project-context/2.build/ux-review-evidence/app-answer-768.png`
+- `project-context/2.build/ux-review-evidence/app-sent-1280.png`
 
 ## Assumptions
 
-- Reviewing the Shape prototype is the only honest rendered check until Build exists. It is not a substitute for reviewing `/customer` and `/representative/review`.
-- Screenshot frames from the IDE browser can crop a 1280 layout; overflow claims used `scrollWidth` / `clientWidth`, not the crop. Draft `scrollWidth` equaled `clientWidth` (646px) at 1280.
-- Contrast spot check used live computed colors for the wait banner and specified token pairs for the rest.
-- `frontend.md` skip rationale: the file is absent because Setup and Frontend have not run.
+- The IDE browser at the three `innerWidth` values is the inspection set from `ux.md` §6.
+- Token colors matching the approved values are the contrast spot check. A numeric contrast tool was not run.
 
 ## Open Questions
 
-- When should `*review-ui` be re-run: immediately after `*develop-fe`, or after Integration wires live dispositions?
-- Should H-001 be fixed in the prototype before Frontend copies it, or only in the app?
+- Will the operator accept this review so the first Playwright baseline can be taken?
+- The permission-link difference between `ux.md` and the frontend SFS is recorded in `frontend.md`.
 
 ## Audit
 
-- Persona id: `ux-designer`
-- Action: `review-ui`
-- Timestamp: 2026-11-25T09:52:00-05:00
-- Renderer: Cursor browser
+- Persona id: `frontend-eng`
+- Action: `review-ui` (definition of done for `develop-fe`)
+- Timestamp: 2026-12-01T17:05:45-05:00
+- Renderer: Cursor browser, Vite dev server `http://127.0.0.1:5173/`
 - Viewports: 360, 768, 1280
 - Resolved `project.mode`: `greenfield`
-- Resolved `ui.design_system_mode`: `create`
-- Prompt trace: omitted. This is a review record, not a production model response.
-- Visual regression: **not tested** (no generated app).
-- Scope honored: Review only. No production frontend edits. Prototype not patched in this action.
+- Prompt trace: omitted. This file records what was rendered. It is not a production model response.

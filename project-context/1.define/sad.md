@@ -94,7 +94,7 @@ Figure: [`../diagrams/system-arch/workflow-boundary.svg`](../diagrams/system-arc
   - Draft: the question, the stored reason set, and the approved passages. Loan-record field values are not included.
   - Claim-in-article check: the Draft `claims` list and the cited approved article texts. No model call. No second judge.
   - Router, customer view, daily count, cost record, latency record (`elapsed_ms`, `performance_miss`, `failure_identity`), the representative’s replacement of the open draft body, and post-approval delivery: no model call. They read the stored set, the citation check, the claim check, and the stored draft. The replacement overwrites the draft body only.
-- **Identity**: The test distinguishes the customer role from the representative role in application code. The prompt does not grant either role. After approval, the representative who recorded it is the sender (MD-09). A real customer or employee directory is out of scope (PRD Integration Requirements).
+- **Identity**: The test distinguishes the customer role from the representative role in application code. Operator decision of 2026-11-30: the browser stores `sessionStorage` key `role` as `customer` or `representative`. A missing value is `customer`. Every Workflow API call sends that value in the `X-Role` header. `customer` may submit and read a result. `representative` may open, replace, and approve. The prompt does not grant either role. After approval, the representative who recorded it is the sender (MD-09). A real customer or employee directory is out of scope (PRD Integration Requirements).
 
 This entry point is the product’s route to the model. It is not the IDE chosen at `aamad init`. It is the CrewAI runtime selected for the generated application.
 
@@ -108,7 +108,7 @@ Resolved runtime controls for the generated crew, from `.cursor/rules/adapter-cr
 - Temperature 0 for a repeatable fixture run. This is not an accuracy target.
 - `max_rpm` 60 at crew level.
 - `max_execution_time` 15 seconds is the hang stop (provider timeout), not the 5-second tripwire. A successful live result after 5 seconds is a `performance_miss`, not a hang.
-- Two model tasks only. No max-token figure is pinned; the 20-cent soft stop in CR-15 is the spend brake. The 5-second rule is CR-16.
+- Two model tasks only. Classify may emit at most 256 completion tokens. Draft may emit at most 1024 completion tokens (CR-03). The customer question has no character cap. The 20-cent soft stop in CR-15 is the spend brake. The 5-second rule is CR-16.
 
 ### Control Register
 
@@ -120,7 +120,7 @@ The representative gate is the review route for the three escalation reasons. Th
 |----|---------------|---------|--------------------------------------------|---------------------------------------------|-------|-------------------|----------------|
 | CR-01 | Direct injection in the question | The question is data. Classify must return `ClassifyOutput`. A parse miss, an extra reason, or `supported` together with an escalation reason is not stored as `supported`. Code records `unsupported` (and any valid escalation reasons that did parse) and opens the one gate. | output | fail closed | Workflow code | Stored `reason_set` | The one representative gate. Not FR-11. |
 | CR-02 | Indirect injection in a fixture article | A source id the resolver cannot match to an article the fixture marks approved is rejected. The model cannot add an id the fixture did not mark approved. A draft whose citations do not all resolve is not a completed workflow. | output | fail closed | Workflow code | Citation check | Not the representative gate. FR-03 and FR-07 both require resolved citations. The customer sees the FR-11 sentence. No approval item is created. |
-| CR-03 | Token-budget exhaustion | A model call that stops on the runtime limit is a `technical_failure` (CR-13), not a `performance_miss` and not a `provider_timeout`. No character or token cap is sourced. | input | fail closed | Workflow code | Task stop on the question trace with `failure_identity=technical_failure` | Not the representative gate. FR-11. The numeric token cap remains an Open Question. |
+| CR-03 | Token-budget exhaustion | Classify may emit at most 256 completion tokens. Draft may emit at most 1024 completion tokens. The customer question has no character cap. A call that stops because it hit its completion cap is a `technical_failure` (CR-13), classified before a truncated body is treated as a schema miss. It is not a `performance_miss` and not a `provider_timeout`. | output | fail closed | Workflow code | Task stop on the question trace with `failure_identity=technical_failure` | Not the representative gate. FR-11. |
 | CR-04 | Tool abuse, including a live system of record | The only tool is fixture search. No call is bound to a mortgage servicing platform, CRM, Salesforce, Zendesk, or the open web. | tool-call | fail closed | Workflow code | Tool list in the crew config | None. The call is not available. |
 | CR-05 | Loan-field exposure and a mock treated as a lookup | A loan-mock hit returns the record id and the type only. A question whose answer needs a fact on the MD-06 list still opens the gate when that hit exists. A notice of error, a qualified written request, or a request for information includes `customer-specific loan information` (MD-08). | tool-call | fail closed | Workflow code | Tool-result schema and the stored reason set | The one representative gate when the set contains that reason (MN-05, US-004). |
 | CR-06 | Direct delivery of an answer that is not exactly supported | The router delivers only when the stored set is exactly `supported`, every source reference resolves, and the claim-in-article check has passed. Any escalation reason creates one approval item. Two approved articles that disagree add `cannot be determined to be safe` (MD-07). | output | fail closed | Workflow code | Disposition on the question trace | The one representative gate. |
@@ -130,12 +130,12 @@ The representative gate is the review route for the three escalation reasons. Th
 | CR-10 | Secret exposure | The model credential is read from `OPENAI_API_KEY`. It is not written into prompts, fixtures, or logs the MVP retains. Setup lists that name in `.env.example`. | input | fail closed | Workflow code | Env var name `OPENAI_API_KEY` in `.env.example` only | None. |
 | CR-11 | Decision log | Each question trace stores the question id, the reason set, the source ids, the citation check, the claim-in-article result, the disposition, the recorded model or provider cost, `elapsed_ms`, `performance_miss` when set, the daily submitted-question count, and, when used, the approval actor as sender or a distinct `failure_identity` (`provider_timeout` or `technical_failure`). The 201st-question log is this same trace with the exceeded-200 mark. No secret value. | output | fail closed | Workflow code | Question trace | The test reads the trace. The representative reads the question and the draft. |
 | CR-12 | Ungrounded fee, rate, account status, policy, or loan-fact claim | Code runs the claim-in-article algorithm below. A failing claim adds `unsupported` and removes `supported` before the router runs. | output | fail closed | Workflow code | Per-claim result on the question trace | The one representative gate (FR-04, MP-03). This is not FR-11 and not a fourth reason. |
-| CR-13 | Incomplete workflow shown as an answer | When the chain cannot complete and the miss is a `technical_failure` — exhausted retries, a missing tool, a crash, or the CR-15 soft stop skipping a required model task — the customer sees “We are facing a technical issue at this point. Check back later.” The draft is not shown as the answer. No approval item is created. The error is logged with `failure_identity=technical_failure`. A Pydantic miss is CR-01. A provider hang is CR-16, not this row. | output | fail closed | Workflow code | FR-11 customer sentence and the error log | Not the representative gate. |
+| CR-13 | Incomplete workflow shown as an answer | When the chain cannot complete and the miss is a `technical_failure` — exhausted retries, a missing tool, a crash, a completion that hit the CR-03 token cap, or the CR-15 soft stop skipping a required model task — the customer sees “We are facing a technical issue at this point. Check back later.” The draft is not shown as the answer. No approval item is created. The error is logged with `failure_identity=technical_failure`. A Pydantic miss is CR-01. A provider hang is CR-16, not this row. | output | fail closed | Workflow code | FR-11 customer sentence and the error log | Not the representative gate. |
 | CR-14 | A 201st question refused or treated as FR-11 | The daily count is a planning number. A 201st submitted question is processed the same as questions 1–200. The product logs that the day exceeded 200. The customer does not see a capacity refusal. | input | fail closed | Workflow code | Daily count and the exceeded-200 mark on the question trace | None. The question follows FR-06, FR-07, or FR-11 on its own merits. |
 | CR-15 | Unrecorded or uncapped model cost | One submitted question is one call and one transaction. After each model call, code adds the provider cost to the question’s running total and stores it on the trace. Before starting the next model call, if that running total is already at or above 20 cents, the next call is not started. If a required Classify or Draft call is skipped, or if the total after a call is above 20 cents, the result is FR-11 with `failure_identity=technical_failure`, not a supported delivery and not a fourth path. | output | fail closed | Workflow code | Cost record on the question trace | Not the representative gate. FR-11. |
 | CR-16 | Latency tripwire mixed with functional failure | Code always records `elapsed_ms` from submit until the customer-visible automated result. Fixture/stand-in runs must complete that result in under 5 seconds (EC-04). Live runs that finish with `supported` or `waiting` after 5 seconds set `performance_miss` and keep that disposition; they are not FR-11 and not a functional fail. A provider hang (`max_execution_time`) is `failure_identity=provider_timeout`: record `unsupported`, open the one gate, store whatever draft body exists; FR-11 only if that item cannot be created. A crash or missing tool is `technical_failure` (CR-13), logged separately from `provider_timeout` and from `performance_miss`. The 5-second tripwire and the 15-second hang stop do not apply after `waiting` is shown (CR-17). | output | fail closed | Workflow code | `elapsed_ms`, `performance_miss`, `failure_identity` on the question trace | `provider_timeout` uses the one gate. `technical_failure` is FR-11. `performance_miss` uses the functional disposition. |
 | CR-17 | Waiting closed without explicit approval | Once disposition is `waiting`, it stays `waiting` until the representative role records approval on that item. Code does not auto-approve, auto-reject, auto-deliver, convert waiting to FR-11, or drop the item because of elapsed review time, `max_execution_time`, the 5-second tripwire, a session end, a calendar-day rollover, or the 201st-question log. A draft replacement does not end waiting and does not deliver (CR-18). A later customer read of the same `question_id` still returns `waiting` with the draft omitted until approval. After approval, that read returns `disposition=supported` with the stored answer and `source_refs`. The recorded `reason_set` is not rewritten. The PRD defines no reject action; an unapproved item remains open. | output | fail closed | Workflow code | Open approval item and customer-view state until the approval record exists | The one representative gate. Explicit approval is the only closer (FR-07, FR-08, FR-13, MD-04). |
-| CR-18 | A replacement that calls the model, changes citations or the reason set, delivers early, or sends the workflow body after an edit | While the approval item is open, the representative role may store a non-empty replacement as the draft body. The question, `source_refs`, and `reason_set` are unchanged. The call does not invoke the model, does not create a second item, and does not change disposition from `waiting`. An empty replacement is rejected and leaves the stored body unchanged. After approval, a further replacement is rejected. A `supported` disposition has no approval item and rejects the replacement. On approval, the customer receives the stored body. If a replacement was stored, that body is the replacement. | output | fail closed | Workflow code for the store and the reject. The representative for the text. | Stored draft body before and after the replacement; customer read still `waiting` with the draft omitted; after approval, the customer answer equals the stored body | The one representative gate (FR-13, MD-10). MP-03 is not re-run on the replacement. Whether it must be is an Open Question. |
+| CR-18 | A replacement that calls the model, changes citations or the reason set, delivers early, or sends the workflow body after an edit | While the approval item is open, the representative role may store a non-empty replacement as the draft body. The question, `source_refs`, and `reason_set` are unchanged. The call does not invoke the model, does not create a second item, and does not change disposition from `waiting`. An empty replacement is rejected and leaves the stored body unchanged. After approval, a further replacement is rejected. A `supported` disposition has no approval item and rejects the replacement. On approval, the customer receives the stored body. If a replacement was stored, that body is the replacement. | output | fail closed | Workflow code for the store and the reject. The representative for the text. | Stored draft body before and after the replacement; customer read still `waiting` with the draft omitted; after approval, the customer answer equals the stored body | The one representative gate (FR-13, MD-10). Operator decision of 2026-11-30: MP-03 stays on the workflow draft. It is not re-run on the replacement. |
 
 **Claim-in-article algorithm (CR-12 / MP-03)**
 
@@ -157,7 +157,7 @@ The 5-second figure is measured. It is not a silent hope, and it is not an autom
 2. **Fixture / stand-in path.** That path must complete in under 5 seconds with the functional outcome the fixture requires. A stand-in model does not skip this budget. Exceeding 5 seconds fails EC-04. FR-11 is not a way to pass the clock.
 3. **Live path.** Total processing time is always stored. If disposition is `supported` or `waiting` and `elapsed_ms` is over 5000, set `performance_miss`. Keep the disposition. Do not convert it to FR-11. A performance miss is not a functional failure.
 4. **Provider timeout.** When `max_execution_time` (15 seconds) fires, log `failure_identity=provider_timeout`. Record `unsupported` and open the one gate, with the question and any draft body that exists. Do not automatically generate FR-11. Use FR-11 only if the approval item cannot be created.
-5. **Technical failure.** Exhausted retries, missing tool, crash, or CR-15 skip: log `failure_identity=technical_failure` and use FR-11 (CR-13). That identity is never stored as `provider_timeout` or `performance_miss`.
+5. **Technical failure.** Exhausted retries, missing tool, crash, a completion that hit the CR-03 token cap, or CR-15 skip: log `failure_identity=technical_failure` and use FR-11 (CR-13). That identity is never stored as `provider_timeout` or `performance_miss`. A length stop is classified before a truncated body is treated as a schema miss.
 
 **Explicit-approval wait (CR-17)**
 
@@ -175,7 +175,7 @@ Fairness injection points are not a PRD requirement. No fairness row is added. C
 - **Volume**: The planning number is 200 submitted questions in a day. A 201st question is processed and logged (FR-12, MC-01). The fixture set that must pass is FR-10 plus FR-11 plus FR-12, and FR-13 exercised on an escalation fixture already in that set: one supported question, one question for each escalation condition alone, one question whose hidden result lists two escalation reasons, the three written-request labels, one technical failure, and one 201st-question case. A new fixture is not required for the edit. This increment is not a production servicing operation (MRD §4). No concurrency number and no uptime number are sourced.
 - **Cost and latency at that volume**: Fixture/stand-in runs must finish in under 5 seconds (CR-16, EC-04). Live runs always record `elapsed_ms`. A live success over 5 seconds is a `performance_miss`, not FR-11. Cost: at most 20 cents recorded, with the CR-15 soft stop. Representative review is outside the interval and continues until explicit approval (CR-17).
 - **Retries**: A model task may retry up to `max_retry_limit` 2. A retry repeats that task. It does not skip the claim-in-article check. It does not generate a new draft after approval. A representative replacement of the open draft body is FR-13, not a retry and not an edit of the reason set. The only allowed edit of the reason set after the draft is the claim-in-article update before disposition (CR-12).
-- **Fallback**: Exhausted retries, a missing tool, a crash, or a CR-15 skip use FR-11 with `technical_failure`. A hang at `max_execution_time` uses `provider_timeout` and the one gate (CR-16), not automatic FR-11. Neither path delivers a supported answer from a failed chain, invents a fourth escalation reason, or refuses a 201st question.
+- **Fallback**: Exhausted retries, a missing tool, a crash, a completion that hit the CR-03 token cap, or a CR-15 skip use FR-11 with `technical_failure`. A hang at `max_execution_time` uses `provider_timeout` and the one gate (CR-16), not automatic FR-11. Neither path delivers a supported answer from a failed chain, invents a fourth escalation reason, or refuses a 201st question.
 - **Circuit breaker**: The breaker opens for that question when the retry limit is exhausted. Later questions in the same day, including a 201st, may still call the model. No separate failure-count threshold is sourced. An open `waiting` item is not a broken circuit and is not closed by this breaker (CR-17).
 - **Failure mode of this architecture**: A `supported` set that reaches the customer without passing the router, a technical failure shown as an answer, a new draft sent after approval, or the workflow body sent after the representative stored a replacement. Mitigation: the customer view reads the router’s disposition only (CR-06, CR-13); FR-11 is a logged sentence with no approval item; post-approval delivery copies the stored body as it stands and attributes the send to the representative (CR-08, CR-18).
 - **Traces and dashboards**: One trace per question, as in CR-11. The exceeded-200 mark is on that trace. No aggregate dashboard is sourced. MRD §4 leaves hosting and a monitoring product to a later deployment.
@@ -197,7 +197,7 @@ Fairness injection points are not a PRD requirement. No fairness row is added. C
 
 **Technical Architecture Decisions**:
 
-- Frontend framework and UI library are not selected. `aamad.config.yml` does not set `language` or `ui`. Channel, layout, waiting-notice wording, and a disability-access standard belong to `@ux.designer` in `ux.md`. This SAD does not default to a chat interface or a dashboard.
+- Frontend stack, operator decision of 2026-11-30: React, Vite, and TypeScript. No UI library. The component inventory and CSS custom properties in `ux.md` §4 are the styling system. `aamad.config.yml` does not set `language` or `ui`. `@project.mgr` records the stack in `setup.md`. Channel, layout, waiting-notice wording, and a disability-access standard belong to `@ux.designer` in `ux.md`. This SAD does not default to a chat interface or a dashboard.
 - Human–system interaction is two roles on one workflow: the customer starts the question and reads the supported answer, the waiting state, or the FR-11 sentence; the representative opens one approval item, may replace the draft text while it is open, and records approval.
 - Runtime communication is a synchronous HTTP API that invokes the sequential CrewAI crew and then the code checks and router. The customer-visible automated result is a complete response, not a stream. PRD does not require streaming.
 - Selected runtime is `crewai`. Composition is sequential process, `allow_delegation=false`, YAML agent and task config, `Task.context` chaining from classify to draft.
@@ -247,7 +247,7 @@ Expected outputs:
 - Disposition: `supported` | `waiting` | `technical_issue`.
 - Trace fields in CR-11, including recorded cost, `elapsed_ms`, `performance_miss`, and `failure_identity` when used.
 
-Error handling: `max_retry_limit` 2 per model task. Exhausted retries and CR-15 skips use FR-11 with `technical_failure`. A hang at `max_execution_time` 15 seconds is `provider_timeout` (CR-16), not automatic FR-11.
+Error handling: `max_retry_limit` 2 per model task. Exhausted retries, a completion that hit the CR-03 token cap, and CR-15 skips use FR-11 with `technical_failure`. A length stop is classified before a truncated body is treated as a schema miss. A hang at `max_execution_time` 15 seconds is `provider_timeout` (CR-16), not automatic FR-11.
 
 **Runtime-Conditional Configuration — crewai**:
 
@@ -258,15 +258,15 @@ Error handling: `max_retry_limit` 2 per model task. Exhausted retries and CR-15 
 - `memory=False`.
 - `max_retry_limit` 2. `max_iter` 6 per model task.
 - Temperature 0. Model id `gpt-4o-mini`. `OPENAI_API_KEY` from the environment.
-- `max_rpm` 60. `max_execution_time` 15 seconds (hang stop). The 5-second figure is CR-16, not this kill switch.
+- `max_rpm` 60. `max_execution_time` 15 seconds (hang stop). Classify completion cap 256 tokens. Draft completion cap 1024 tokens (CR-03). The 5-second figure is CR-16, not this kill switch.
 - The HTTP layer, not the crew, owns the daily count, citation check, claim check, router, customer view, replacement store, approval copy, cost record, the CR-15 soft stop, the CR-16 latency record, and the CR-17 wait (open items persist until Record approval). A replacement is not a crew task.
 
 ### 3. Frontend Architecture Specification
 
 **Technology Stack** (from PRD or justified defaults):
 
-- No framework, UI library, styling system, or device size is sourced. `@project.mgr` records the stack in `setup.md`. `@ux.designer` writes `ux.md` before `@frontend.eng` implements a surface.
-- Type safety and state management wait for that stack choice. They are not selected here.
+- React, Vite, and TypeScript (operator decision of 2026-11-30). No UI library. Styling is the CSS custom properties in `ux.md` §4. Device sizes are 360, 768, and 1280 (`ux.md` §6). `@project.mgr` records the stack in `setup.md`.
+- Type safety is TypeScript. Page state follows the state matrix in `ux.md` §5.
 
 **Application Structure**:
 
@@ -289,14 +289,14 @@ Non-streaming JSON. One question is one request and one transaction (MC-01).
 | Operation | Actor | Request | Response |
 |-----------|-------|---------|----------|
 | Submit question | customer | `question_id` optional; `question` string | `question_id`; `disposition` (`supported` \| `waiting` \| `technical_issue`); on `supported`, `answer` and `source_refs`; on `waiting`, no draft; on `technical_issue`, the FR-11 sentence; test-readable `reason_set`, `recorded_cost`, `elapsed_ms`, `performance_miss` when set, `failure_identity` when used, citation and claim-check results |
-| Read question result | customer | `question_id` | Same shape. While `waiting`, draft is omitted and the disposition stays `waiting` on every later read until approval is recorded (CR-17), including after a replacement. After approval, `disposition=supported`, with `answer` equal to the stored draft as it stands and `source_refs`. The recorded `reason_set` is not rewritten. |
-| Open approval item | representative | `question_id` | Question text, the draft as stored, `source_refs`. Not the hidden expected result. After a replacement, the draft body is the replacement. |
+| Read question result | customer | `question_id` | HTTP 200. `found: true` uses the submit shape. While `waiting`, draft is omitted and the disposition stays `waiting` on every later read until approval is recorded (CR-17), including after a replacement. After approval, `disposition=supported`, with `answer` equal to the stored draft as it stands and `source_refs`. The recorded `reason_set` is not rewritten. `found: false` means no question exists: no `disposition`. |
+| Open approval item | representative | `question_id` | HTTP 200. `found: true`: question text, the draft as stored, `source_refs`. Not the hidden expected result. After a replacement, the draft body is the replacement. `found: false` means no approval item: no draft and no `disposition`. |
 | Replace draft | representative | `question_id`; non-empty replacement string | Item stays open. The stored draft body is the replacement. `source_refs` and `reason_set` are unchanged. No model call. Customer read stays `waiting` with the draft omitted. An empty replacement is rejected and does not change the stored body. A replacement after approval, or when disposition is `supported`, is rejected. |
 | Record approval | representative | `question_id`; actor is the representative role | Approval recorded. This is the only closer of `waiting` (CR-17). Subsequent customer read returns `disposition=supported`, `answer` equal to the stored draft as it stands (the replacement when one was stored), and `source_refs`. The recorded `reason_set` is not rewritten. Actor stored as sender |
 
 Validation: role is checked in application code. `reason_set` must match the closed schema before the router runs (CR-01). Unknown fields are ignored. Rate limiting does not refuse a 201st question (CR-14).
 
-Error envelope: a `technical_failure` returns `disposition=technical_issue` with the FR-11 sentence and `failure_identity=technical_failure`. A `provider_timeout` returns `disposition=waiting` with `failure_identity=provider_timeout` (FR-11 only if the approval item cannot be created). Neither is a fourth escalation reason. A `performance_miss` is not this envelope.
+Error envelope: a `technical_failure` returns `disposition=technical_issue` with the FR-11 sentence and `failure_identity=technical_failure`. A `provider_timeout` returns `disposition=waiting` with `failure_identity=provider_timeout` (FR-11 only if the approval item cannot be created). Neither is a fourth escalation reason. A `performance_miss` is not this envelope. Operator decision of 2026-11-30: a read with no question and an open with no approval item are HTTP 200 with `found: false` and no `disposition`. `found: true` is the body in the table. A missing response is not this envelope.
 
 **Data Architecture**:
 
@@ -317,7 +317,7 @@ No live servicing database. A durable production store is Future Work. Setup may
 
 **Authentication & Secrets**:
 
-- The test distinguishes the customer role from the representative role in application code. No real customer or employee directory.
+- The test distinguishes the customer role from the representative role in application code. Operator decision of 2026-11-30: `sessionStorage` key `role` (`customer` or `representative`), sent as `X-Role`. A missing value is `customer`. No real customer or employee directory.
 - Model credential: `OPENAI_API_KEY` only. Setup lists that name in `.env.example`. No secret values in this SAD, fixtures, or traces (CR-10).
 
 ### 5. DevOps & Deployment Architecture
@@ -342,7 +342,7 @@ Error propagation: escalation reasons open the waiting state (FR-08). That state
 - Volume: 200 submitted questions in a day as a planning number. A 201st is processed and logged (FR-12).
 - Concurrency, throughput beyond that planning number, and uptime are not sourced. Scaling path is deferred with P2. This `--mvp` SAD does not invent them.
 
-Token and cost controls at the runtime layer: `gpt-4o-mini`, temperature 0, `max_retry_limit` 2, `max_iter` 6, `max_rpm` 60, `max_execution_time` 15 seconds (hang stop), two sequential tasks, CR-15 soft stop at 20 cents, CR-16 latency tripwire.
+Token and cost controls at the runtime layer: `gpt-4o-mini`, temperature 0, `max_retry_limit` 2, `max_iter` 6, `max_rpm` 60, `max_execution_time` 15 seconds (hang stop), Classify completion cap 256 tokens, Draft completion cap 1024 tokens (CR-03), two sequential tasks, CR-15 soft stop at 20 cents, CR-16 latency tripwire.
 
 ### 8. Security & Compliance Architecture
 
@@ -408,7 +408,7 @@ Derived from PRD KPIs and MC-01. No accuracy percentage and no readability score
 
 ## Sources
 
-- `project-context/1.define/prd.md` — FR-01 through FR-13, MD-01 through MD-10, MN-01 through MN-06, MC-01, MP-01 through MP-03, §§5–6. Operator decisions of 2026-11-14, 2026-11-17, and 2026-11-25 close the questions this file previously carried from the PRD, except whether a replacement must satisfy MP-03 before approval.
+- `project-context/1.define/prd.md` — FR-01 through FR-13, MD-01 through MD-10, MN-01 through MN-06, MC-01, MP-01 through MP-03, §§5–6. Operator decisions of 2026-11-14, 2026-11-17, 2026-11-25, and 2026-11-30 close the questions this file previously carried from the PRD. The 2026-11-30 decision leaves MP-03 on the workflow draft.
 - `project-context/1.define/mrd.md` — Context (primary focus, approval policy, escalation conditions, mocked data), §2, §4, and Risk Assessment Matrix. Market figures are context and are not thresholds.
 - `project-context/1.define/user-stories/US-001.md`, `US-002.md`, `US-003.md`, `US-004.md` — acceptance criteria already traced to the PRD. No story adds a requirement the PRD lacks. US-002 criterion 12 carries FR-12. US-004 criteria 13–16 carry MD-09 and MD-10.
 - `aamad.config.yml` — `project.mode: greenfield`, `runtime.target: crewai`.
@@ -428,19 +428,19 @@ Derived from PRD KPIs and MC-01. No accuracy percentage and no readability score
 - While an approval item is open, the representative may replace the draft body (FR-13, MD-10). Approval sends that body as it stands. The representative who records approval is the sender (MD-09). Reject, a second approver, a second model draft, and an edit of a supported answer stay out of scope. Until approval is recorded, the customer remains on the waiting state, including after a replacement (CR-17, CR-18). Provider hang and the 5-second tripwire are CR-16, not a review SLA. Representative edit time is outside that interval and records no additional model or provider cost.
 - A loan-mock search hit carries the record id and the type `loan_mock`, and does not carry loan field values, into the model context. The record is still in the searchable fixture data. This is the control for MRD Risk and MN-05.
 - An article is approved for the MVP when the fixture marks it approved. Two approved articles that disagree on a fact the answer needs add `cannot be determined to be safe`.
-- Temperature 0 and `max_retry_limit` 2 are runtime controls for a repeatable fixture run. They are not quality targets from the PRD. `max_rpm` 60 is the crew brake. `max_execution_time` 15 seconds is the hang stop. The 5-second figure is the CR-16 tripwire: hard on fixtures, measured on live. The 20-cent figure is the per-question cost cap and the CR-15 soft stop.
+- Temperature 0 and `max_retry_limit` 2 are runtime controls for a repeatable fixture run. They are not quality targets from the PRD. `max_rpm` 60 is the crew brake. `max_execution_time` 15 seconds is the hang stop. Classify may emit at most 256 completion tokens and Draft at most 1024 (CR-03). The customer question has no character cap. The 5-second figure is the CR-16 tripwire: hard on fixtures, measured on live. The 20-cent figure is the per-question cost cap and the CR-15 soft stop.
 - The model provider is not a system of record. Drafting may call a model. The PRD does not require the draft step to run without a model.
 - The six-week cohort is a scope constraint from the MRD, not a schedule estimate.
 - Pattern Decision and Reference Architecture in this file are the 2026-11-17 pass. They keep the primary shape `workflow` and the sub-shape chaining then routing. FR-11 is a router exit, not a fourth escalation reason. The CR-12 algorithm is a code step in the chain, not an evaluator-optimizer.
-- An unresolved source reference cannot complete either customer path, so CR-02 uses FR-11. A failing CR-12 claim completes the path as `unsupported` and uses the one gate. A `ClassifyOutput` or `DraftOutput` parse miss also records `unsupported` and uses the one gate. It is not FR-11. On a Draft parse miss, the unparsed body is stored for the representative and is not shown to the customer until approval, so FR-07 still has a stored draft to copy. A provider hang follows the same gate path (CR-16) and is not FR-11 unless the item cannot be created.
-- Paid-run pins: model `gpt-4o-mini`; env var name `OPENAI_API_KEY`; `max_iter` 6; `max_rpm` 60; `max_execution_time` 15 seconds (hang stop). A model swap is a release. Setup writes the env var name into `.env.example` and does not write the secret.
+- An unresolved source reference cannot complete either customer path, so CR-02 uses FR-11. A failing CR-12 claim completes the path as `unsupported` and uses the one gate. A `ClassifyOutput` or `DraftOutput` parse miss also records `unsupported` and uses the one gate. It is not FR-11. On a Draft parse miss, the unparsed body is stored for the representative and is not shown to the customer until approval, so FR-07 still has a stored draft to copy. A completion that stopped on the CR-03 token cap is `technical_failure` and FR-11, classified before that parse-miss path. A provider hang follows the same gate path (CR-16) and is not FR-11 unless the item cannot be created.
+- Paid-run pins: model `gpt-4o-mini`; env var name `OPENAI_API_KEY`; `max_iter` 6; `max_rpm` 60; `max_execution_time` 15 seconds (hang stop); Classify completion cap 256 tokens; Draft completion cap 1024 tokens (CR-03). A model swap is a release. Setup writes the env var name into `.env.example` and does not write the secret.
 - Operator latency policy (2026-11-24): a live success over 5 seconds is a `performance_miss`, not FR-11. Provider timeout uses the one gate unless the item cannot be created. Technical failure stays FR-11. Fixture/stand-in still must finish in under 5 seconds. The 15-second hang stop is what lets a slow live success exist so it can be logged as a miss rather than killed at 4 seconds.
 - Operator wait policy (2026-11-24): the system continues waiting until the representative explicitly records approval. No review clock, session end, day rollover, or CR-16 tripwire closes an open item.
-- This `--mvp` SAD does not select a frontend framework, UI library, cloud provider, or port. Those wait for `ux.md`, `setup.md`, and Deliver.
+- Operator stack decision (2026-11-30): React, Vite, and TypeScript, with no UI library. Device sizes are 360, 768, and 1280 in `ux.md`. This SAD does not select a cloud provider or port. Those wait for setup and Deliver.
 - CrewAI implies a Python runtime for the generated backend. That is an adapter consequence, not a `language.primary` value from this project’s config.
 - Section 9 evaluation criteria are the PRD pass/fail contract. Filling them here is the `*create-sad --mvp` write of that table. Golden dataset and graders remain `@qa.eng` `*run-evals`.
 - The Workflow API operations in section 4 are the smallest contract that makes FR-01 through FR-13 observable. Field names may be refined in `backend.md` without changing the dispositions or the replacement rules.
-- Operator edit policy (2026-11-25): while the one approval item is open, the representative can replace the draft text by hand, and approval sends the text as it stands. MP-03 still applies to the workflow draft that opened the gate. This SAD does not add a second claim-in-article pass on the replacement.
+- Operator edit policy (2026-11-25) and operator decision of 2026-11-30: while the one approval item is open, the representative can replace the draft text by hand, and approval sends the text as it stands. MP-03 stays on the workflow draft that opened the gate. There is no second claim-in-article pass on the replacement. The representative who records approval is the sender.
 - Operator read policy (2026-11-27): after approval, the customer read is `disposition=supported` with the stored draft and `source_refs`. Waiting is only while `disposition` stays `waiting`. The recorded `reason_set` is not changed to `supported`.
 
 ## Open Questions
@@ -466,15 +466,69 @@ Closed by this paid-run revision:
 - Latency tripwire (CR-16): fixture/stand-in under 5 seconds; live measures `elapsed_ms`; late success is `performance_miss`; `provider_timeout` and `technical_failure` are distinct; timeout is not automatic FR-11.
 - Explicit-approval wait (CR-17): `waiting` continues until the representative records approval. No auto-approve, auto-reject, auto-deliver, or review-timeout FR-11.
 
+Closed by the operator on 2026-11-30:
+
+- What frontend framework and UI library should `setup.md` record? React, Vite, and TypeScript. No UI library. Device sizes are already 360, 768, and 1280 in `ux.md` §6.
+- How does the test set customer versus representative? `sessionStorage` key `role`, values `customer` or `representative`, header `X-Role`. A missing value is `customer`. `customer` may submit and read a result. `representative` may open, replace, and approve.
+- Whether a representative’s replacement must satisfy MP-03 before approval? No. MP-03 stays on the workflow draft. Approval sends the replacement as written. The representative who records approval is the sender.
+- Which response means a read or an open completed with no record? HTTP 200 and `found: false`, with no `disposition`. On a read, `found` means a question exists. On an open, `found` means an approval item exists.
+
+Closed by the operator on 2026-11-14, and confirmed for this file on 2026-12-01:
+
+- What evidence shows that an answer is easy to understand? “Easy to understand” stays intent. No readability score and no readability test. Pass or fail stays the checks already written. A readability score stays future work.
+
+Closed by the operator on 2026-12-01:
+
+- What token or character limit, if any, should CR-03 enforce in addition to the 15-second hang stop and the 20-cent soft stop? Classify may emit at most 256 completion tokens. Draft may emit at most 1024 completion tokens. The customer question has no character cap. A call that stops on its cap is `technical_failure` and FR-11, classified before a truncated body is treated as a schema miss.
+
 Still unresolved, and not answered here:
 
-- Whether a representative’s replacement text must satisfy MP-03 before approval can be recorded. The PRD does not require that check. CR-18 does not run it. This SAD does not add it.
-- What evidence shows that an answer is easy to understand? No readability test was supplied. That stays with `@ux.designer` as intent, not as a control threshold.
-- What token or character limit, if any, should CR-03 enforce in addition to the 15-second hang stop and the 20-cent soft stop?
-- What frontend framework, UI library, and device size should `setup.md` and `ux.md` record? Not sourced in the PRD or `aamad.config.yml`.
 - What hosting target and port should Deliver and setup use?
 
 ## Audit
+
+- Timestamp: 2026-12-01T15:56:00-05:00
+- Persona id: `system-arch`
+- Action: `create-sad --mvp` (revision: operator set the CR-03 completion caps)
+- Resolved runtime: `crewai`. Unchanged by this revision.
+- Operator choice: Classify 256 completion tokens. Draft 1024 completion tokens. No character cap on the customer question. A stop on that cap is `technical_failure` and FR-11, classified before a schema miss.
+- Prompt trace: omitted. This revision records the operator’s acceptance. It is not a production model response.
+- Scope honored: SAD and `setup.md` runtime table. No application code.
+
+- Timestamp: 2026-12-01T15:36:00-05:00
+- Persona id: `system-arch`
+- Action: `create-sad --mvp` (revision: operator confirmed no readability test)
+- Resolved runtime: `crewai`. Unchanged by this revision.
+- Prompt trace: omitted. Operator choice of 2026-12-01: “Easy to understand” stays intent. No readability score. The PRD already closed this on 2026-11-14.
+- Scope honored: SAD, frontend SFS, and `ux.md` leftover copies. No application code. The PRD was already closed.
+
+- Timestamp: 2026-11-30T17:51:00-05:00
+- Persona id: `system-arch`
+- Action: `create-sad --mvp` (revision: operator closed the replacement MP-03 question)
+- Resolved runtime: `crewai`. Unchanged by this revision.
+- Prompt trace: omitted. Operator choice of 2026-11-30: MP-03 stays on the workflow draft. Approval sends the replacement as written. The representative who records approval is the sender.
+- Scope honored: SAD, PRD, US-004, frontend SFS, and the `ux.md` sentence that pointed at this question. No application code.
+
+- Timestamp: 2026-11-30T17:29:00-05:00
+- Persona id: `system-arch`
+- Action: `create-sad --mvp` (revision: operator accepted the missing-record response)
+- Resolved runtime: `crewai`. Unchanged by this revision.
+- Prompt trace: omitted. Operator choice of 2026-11-30: HTTP 200, `found: false`, no `disposition`, when a read has no question or an open has no approval item.
+- Scope honored: SAD §4, the frontend SFS, and `setup.md`. No application code. No PRD rewrite. `ux.md` was not edited.
+
+- Timestamp: 2026-11-30T17:15:00-05:00
+- Persona id: `system-arch`
+- Action: `create-sad --mvp` (revision: operator accepted the role mechanism)
+- Resolved runtime: `crewai`. Unchanged by this revision.
+- Prompt trace: omitted. Operator choice of 2026-11-30: `sessionStorage` key `role`, header `X-Role`, missing value is `customer`.
+- Scope honored: SAD identity lines, the frontend SFS, and `setup.md`. No application code. No PRD rewrite. `ux.md` was not edited.
+
+- Timestamp: 2026-11-30T09:27:00-05:00
+- Persona id: `system-arch`
+- Action: `create-sad --mvp` (revision: operator accepted the frontend stack)
+- Resolved runtime: `crewai`. Unchanged by this revision.
+- Prompt trace: omitted. Operator choice of 2026-11-30: React, Vite, and TypeScript. No UI library. Tokens stay the CSS custom properties in `ux.md`.
+- Scope honored: SAD stack lines and the frontend SFS. No application code. No PRD rewrite. `ux.md` was not edited.
 
 - Timestamp: 2026-11-27T11:00:00-05:00
 - Persona id: `system-arch`
