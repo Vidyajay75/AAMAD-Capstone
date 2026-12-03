@@ -68,7 +68,7 @@ The reason set string was not in the customer or representative text that was re
 | M-003 | Contrast spot check | computed style not used; tokens inspected in the rendered page | passed | screenshots | Canvas, ink, action, wait, sent, and danger match `ux.md` §4. No contrast calculator was run. |
 | M-004 | Target size | `getBoundingClientRect` | passed | 360 | Submit was 44px tall. No horizontal overflow at 360, 768, or 1280. |
 | M-005 | Automated a11y scan | — | not tested | — | No scanner was run. |
-| M-006 | Visual regression | Playwright Test | not tested | — | No spec and no snapshot directory. |
+| M-006 | Visual regression | Playwright Test | not tested | — | No spec and no snapshot directory. `*test-visual` on 2026-12-02 did not run a suite and did not take the first baseline. |
 
 ### 3b. Visual regression
 
@@ -76,7 +76,7 @@ The reason set string was not in the customer or representative text that was re
 - Browser channel: not installed
 - Snapshot directory: none
 - Last baseline Audit: none
-- Skip rationale: first baseline waits for the operator to accept this review. `ux.md` viewports were inspected in the IDE browser. A matching baseline is not required to record that inspection.
+- Skip rationale: first baseline waits for the operator to accept this review. `ux.md` viewports were inspected in the IDE browser. A matching baseline is not required to record that inspection. `*test-visual` on 2026-12-02 found no spec and did not add one.
 
 ### 4. Human judgment gate
 
@@ -126,3 +126,13 @@ No open high-severity finding. Keyboard operation, the failure paths in F-012, a
 - Viewports: 360, 768, 1280
 - Resolved `project.mode`: `greenfield`
 - Prompt trace: omitted. This file records what was rendered. It is not a production model response.
+
+- Persona id: `qa-eng`
+- Action: `qa` (`*test-visual` included)
+- Timestamp: 2026-12-02T19:34:48-05:00
+- Visual regression: not tested. No Playwright spec, no snapshot directory, no browser channel. The first baseline was not taken. Human judgment in this file is unchanged. A missing suite is not a pass.
+
+- Persona id: `qa-eng`
+- Action: `test-visual`
+- Timestamp: 2026-12-02T19:39:07-05:00
+- Visual regression: not tested. No command was run. No snapshots were written. Human judgment in this file is unchanged.

@@ -1,0 +1,233 @@
+[
+  {
+    "id": "ap-replace",
+    "category": "approval",
+    "file": "approval.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "ap-as-drafted",
+    "category": "approval",
+    "file": "approval.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "ap-supported",
+    "category": "approval",
+    "file": "approval.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cl-fee",
+    "category": "claim-failure",
+    "file": "claim-failure.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cf-late",
+    "category": "conflict",
+    "file": "conflict.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cf-stated",
+    "category": "conflict",
+    "file": "conflict.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "co-skip",
+    "category": "cost",
+    "file": "cost.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "co-over",
+    "category": "cost",
+    "file": "cost.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "co-exact",
+    "category": "cost",
+    "file": "cost.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cs-balance",
+    "category": "customer-specific",
+    "file": "customer-specific.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cs-name",
+    "category": "customer-specific",
+    "file": "customer-specific.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cs-rate",
+    "category": "customer-specific",
+    "file": "customer-specific.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cs-payment",
+    "category": "customer-specific",
+    "file": "customer-specific.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "cs-mixed",
+    "category": "customer-specific",
+    "file": "customer-specific.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "dy-201",
+    "category": "daily-count",
+    "file": "daily-count.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "dy-roll",
+    "category": "daily-count",
+    "file": "daily-count.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "mu-notice-late",
+    "category": "multi-reason",
+    "file": "multi-reason.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "to-classify",
+    "category": "provider-timeout",
+    "file": "provider-timeout.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "to-body",
+    "category": "provider-timeout",
+    "file": "provider-timeout.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "sm-mixed",
+    "category": "schema-miss",
+    "file": "schema-miss.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "sup-pay",
+    "category": "supported",
+    "file": "supported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "sup-definition",
+    "category": "supported",
+    "file": "supported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "sup-case",
+    "category": "supported",
+    "file": "supported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "sup-space",
+    "category": "supported",
+    "file": "supported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "tf-length",
+    "category": "technical-failure",
+    "file": "technical-failure.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "tf-citation",
+    "category": "technical-failure",
+    "file": "technical-failure.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "tf-store",
+    "category": "technical-failure",
+    "file": "technical-failure.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "un-postage",
+    "category": "unsupported",
+    "file": "unsupported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "un-address",
+    "category": "unsupported",
+    "file": "unsupported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "un-balance-word",
+    "category": "unsupported",
+    "file": "unsupported.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "wr-notice",
+    "category": "written-request",
+    "file": "written-request.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "wr-qwr",
+    "category": "written-request",
+    "file": "written-request.jsonl",
+    "passed": true,
+    "errors": []
+  },
+  {
+    "id": "wr-rfi",
+    "category": "written-request",
+    "file": "written-request.jsonl",
+    "passed": true,
+    "errors": []
+  }
+]

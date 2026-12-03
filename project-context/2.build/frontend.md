@@ -2,7 +2,7 @@
 
 ## Context & Instructions
 
-`*develop-fe` implemented the approved MVP UI in `app/frontend/`. The surfaces are the customer ask and result pages and the representative open and review pages from `ux.md`. The UI does not call a server, CrewAI, or a model. `@integration.eng` replaces the client seam with the Workflow API.
+`*develop-fe` implemented the approved MVP UI in `app/frontend/`. The surfaces are the customer ask and result pages and the representative open and review pages from `ux.md`. The UI calls the Workflow API through `app/frontend/src/api/client.ts`. It does not bind CrewAI, fixtures, or the model provider.
 
 ## Stack
 
@@ -29,7 +29,7 @@ Operator decision of 2026-11-30, recorded in `setup.md` and the frontend SFS: Re
 
 Shared pieces: `Button`, `StatusBanner`, `SourceList`, `ConfirmDialog`. `/` redirects to `/customer`.
 
-Role is `sessionStorage` key `role` (`customer` or `representative`). A missing value is `customer`. The header shows “Mortgage customer” or “Support representative”. The wrong role sees the permission sentence and a link to that actor’s entry page. The other role’s question, draft, or answer is not shown. `src/role.ts` `roleHeader()` is the `X-Role` value. The stand-in reads it and does not send HTTP.
+Role is `sessionStorage` key `role` (`customer` or `representative`). A missing value is `customer`. The header shows “Mortgage customer” or “Support representative”. The wrong role sees the permission sentence and a link to that actor’s entry page. The other role’s question, draft, or answer is not shown. `src/role.ts` `roleHeader()` is the `X-Role` value sent on every Workflow API call.
 
 ## Behavior
 
@@ -44,21 +44,13 @@ Role is `sessionStorage` key `role` (`customer` or `representative`). A missing 
 - `SourceList` prints each `source_refs` string, or “None.” The reason set, cost, `elapsed_ms`, and `performance_miss` are not rendered.
 - A request that fails before a disposition restores the screen already in use and shows the retry alert from `ux.md`. The FR-11 sentence is only `disposition=technical_issue`.
 
-Runtime constraint recorded for traceability: responses are non-streaming JSON. There is no streaming UI. A slow result uses the same disposition screen. `performance_miss` is not a screen. A 201st question uses the same screens. The stand-in has no daily cap.
+Runtime constraint recorded for traceability: responses are non-streaming JSON. There is no streaming UI. A slow result uses the same disposition screen. `performance_miss` is not a screen. A 201st question uses the same screens. The UI has no daily-cap screen.
 
 ## Client seam
 
-`app/frontend/src/api/client.ts` exports the five SAD §4 operations and currently calls `stand-in.ts`. The stand-in keeps questions in `sessionStorage` key `mscs-stand-in`. It does not call a server. Phrase matches exist only so the screens can be rendered before integration:
+`app/frontend/src/api/client.ts` exports the five SAD §4 operations and calls the Workflow API on relative paths. The Vite dev server proxies `/questions` to `127.0.0.1:8000`. `stand-in.ts` remains in the tree and is not imported. `window.__mscsStandIn` is not set.
 
-- “technical issue” → `technical_issue`
-- “my loan”, “my account”, or “my payment” → `waiting`
-- otherwise → `supported`
-- “no article” → empty `source_refs`
-- “two articles” → `SVC-GEN-04` and `SVC-GEN-11`
-
-`window.__mscsStandIn` exposes `armFailure` and `resetStandIn` for a rendered failure check. It is not a product control.
-
-The open response has no field for “a replacement was already stored.” This tab records a successful save and a successful send so a refresh can keep the replacement-saved banner or the Sent screen. A later Open of a sent id is `found: false` in the stand-in. The Sent screen on refresh comes from that tab record, not from a new API field.
+The open response has no field for “a replacement was already stored.” This tab records a successful save and a successful send so a refresh can keep the replacement-saved banner or the Sent screen. A later Open of a sent id is HTTP 200 and `found: false`. The Sent screen on refresh comes from that tab record, not from a new API field.
 
 ## Verification in this action
 
@@ -101,3 +93,9 @@ Rendered in the Cursor browser at `http://127.0.0.1:5173/`. Details and the path
 - Persona id: `frontend-eng`
 - Action: `sync-docs`
 - Operator choice: approve all. Three sentences in `setup.md` were updated. No item was rejected.
+
+- Timestamp: 2026-12-02T19:02:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator choice: approve all. Context, role header, daily-cap sentence, and client seam in this file were updated. No item was rejected.
+- Prompt trace: omitted. This records the operator’s approval of sentences the integration change made false.

@@ -33,7 +33,7 @@ The frontend talks only to the Workflow API in SAD §4. It does not bind CrewAI,
 
 ## 3. Backend runtime
 
-From the SAD and `.cursor/rules/adapter-crewai.mdc`. Versions are not pinned. No virtual environment and no `requirements` file exist.
+From the SAD and `.cursor/rules/adapter-crewai.mdc`. `app/backend/requirements.txt` pins FastAPI 0.165.0, Uvicorn 0.55.0, Pydantic 2.14.4, and CrewAI 1.15.48. CrewAI requires Python >=3.10 and <3.14.
 
 | Control | Value |
 |---------|--------|
@@ -52,7 +52,7 @@ From the SAD and `.cursor/rules/adapter-crewai.mdc`. Versions are not pinned. No
 | Model id | `gpt-4o-mini` |
 | Credential env var | `OPENAI_API_KEY` |
 
-Crew files named by the SAD, not created by this action: `app/backend/config/agents.yaml`, `app/backend/config/tasks.yaml`, `app/backend/crew.py`. The `app/backend/config/` directory exists. The files do not.
+`app/backend/config/agents.yaml`, `app/backend/config/tasks.yaml`, and `app/backend/crew.py` exist. `*develop-be` created them.
 
 The HTTP layer owns the daily count, citation check, claim check, router, replacement store, approval copy, cost record, and the wait until Record approval. A replacement is not a crew task.
 
@@ -66,8 +66,11 @@ Names only. No secret values.
 |------|-----|
 | `OPENAI_API_KEY` | Model credential for the crew. Read from the environment. Never written into prompts, fixtures, logs, or this file. |
 | `AAMAD_TARGET_RUNTIME` | Optional. Unset in this session. When unset, resolution is `crewai`. |
+| `MSCS_MODEL_MODE` | Optional. `live` or `stand-in`. When unset, a non-empty `OPENAI_API_KEY` selects live and an empty key selects stand-in. |
+| `MSCS_STORE_PATH` | Optional. JSON file for the question store. When unset, the store stays in process. |
+| `MSCS_LOG_DIR` | Optional. Log directory. When unset, logs go under `project-context/2.build/logs`. |
 
-`.env.example` is not in the tree. The next `*configure-env` writes the name `OPENAI_API_KEY` there and does not write a value.
+`.env.example` at the repository root lists `OPENAI_API_KEY` and does not contain a value.
 
 Role is distinguished in application code. No customer or employee directory, and no auth secret, is in scope.
 
@@ -96,7 +99,7 @@ Operator decision of 2026-11-30 for a missing record: a customer read and an ope
 | `app/backend/config/` | Created | Directory for the CrewAI YAML named in SAD §2. `agents.yaml` and `tasks.yaml` are not in this directory. |
 | `project-context/2.build/logs/` | Created | SAD §4 log directory. `.gitignore` ignores this path, so the directory is local only. |
 
-Not created: `crew.py`, agent YAML, Pydantic models, the Workflow API, a Vite project, `package.json`, a Python requirements file, `.env`, or `.env.example`.
+`*develop-be` created `crew.py`, the agent and task YAML, the Pydantic models, the Workflow API, `app/backend/requirements.txt`, and `.env.example`. `.env` is still not in the tree.
 
 ## 6. Actions in this record
 
@@ -109,9 +112,9 @@ Not created: `crew.py`, agent YAML, Pydantic models, the Workflow API, a Vite pr
 
 ## 7. Next for each downstream agent
 
-- **@frontend.eng** — `*develop-fe` has built the React, Vite, and TypeScript app in `app/frontend/` and has not wired the Workflow API. No Playwright visual script exists yet.
-- **@backend.eng** — `*develop-be` in `app/backend/` for the sequential CrewAI workflow and the Workflow API in SAD §4. Create `config/agents.yaml`, `config/tasks.yaml`, and `crew.py`. Create `.env.example` with the name `OPENAI_API_KEY`.
-- **@integration.eng** — After frontend and backend exist, wire the four routes to that API.
+- **@frontend.eng** — `*develop-fe` has built the React, Vite, and TypeScript app in `app/frontend/`. The Workflow API is wired. No Playwright visual script exists yet.
+- **@backend.eng** — `*develop-be` has built that API in `app/backend/`. `@integration.eng` has wired the UI to it.
+- **@integration.eng** — `*integrate-api` has wired the four UI routes to the five Workflow API operations. The Vite dev server proxies `/questions` to `127.0.0.1:8000`.
 - **@qa.eng** — After integration. Eval criteria are EC-01 through EC-12 in the SAD.
 - **@devops.eng** — After the QA gate. Lint, test, and build follow this stack. Port and hosting stay open.
 
@@ -149,6 +152,21 @@ Closed by the operator on 2026-11-30:
 - Which response means a read or an open completed with no record? HTTP 200 and `found: false`, with no `disposition`. On a read, `found` means a question exists. On an open, `found` means an approval item exists.
 
 ## Audit
+
+- Timestamp: 2026-12-02T19:02:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator choice: approve all. §7 frontend, backend, and integration next steps were updated.
+- Left unchanged: the historical `*setup-project` action lines.
+- Prompt trace: omitted. This records the operator’s approval of sentences the integration change made false.
+
+- Timestamp: 2026-12-02T18:35:00-05:00
+- Persona id: `backend-eng`
+- Action: `sync-docs`
+- Operator choice: approve all descriptive updates.
+- Applied: §3 requirements pin and crew files, §4 `.env.example` and the three optional environment names, §5 scaffold sentence, §7 backend next step.
+- Left unchanged: the historical `*setup-project` action lines.
+- Prompt trace: omitted. This records the operator’s approval of sentences the backend change made false.
 
 - Timestamp: 2026-12-01T17:15:00-05:00
 - Persona id: `frontend-eng`
